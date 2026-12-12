@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | Judicial Review &amp; Case Oversight Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+        .sidebar {
+            background-color: #1e293b;
+            min-height: 100vh;
+            border-right: 1px solid #334155;
+        }
+        .card-court {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+        }
+        .stat-card {
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: #f59e0b;
+        }
+        .table-court th {
+            background-color: #0f172a;
+            color: #94a3b8;
+            border-color: #334155;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+        }
+        .table-court td {
+            border-color: #334155;
+            color: #e2e8f0;
+            vertical-align: middle;
+        }
+        .sos-row {
+            background-color: rgba(239, 68, 68, 0.08) !important;
+        }
+        .sos-banner {
+            background: linear-gradient(90deg, rgba(185, 28, 28, 0.35), rgba(30, 41, 59, 0.95));
+            border: 1px solid rgba(239, 68, 68, 0.65);
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <aside class="col-md-3 col-lg-2 sidebar p-3 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center mb-4 px-2">
+                    <i class="fa-solid fa-scale-balanced fa-2x text-warning me-2"></i>
+                    <div>
+                        <h5 class="m-0 fw-bold text-white">ABHAYAM</h5>
+                        <small class="text-warning fw-semibold">Judicial Portal</small>
+                    </div>
+                </div>
+                <div class="px-2 py-2 rounded bg-dark border border-secondary mb-3">
+                    <small class="text-secondary d-block">Authenticated Authority</small>
+                    <strong class="text-light" th:text="${user != null ? user.fullName : 'Judicial Officer'}">Judge Name</strong>
+                </div>
+                <div class="nav flex-column gap-1 px-1">
+                    <button type="button" onclick="resetFilters()" class="btn btn-dark border-warning text-warning text-start btn-sm">
+                        <i class="fa-solid fa-gavel me-2"></i> Case Oversight Docket
+                    </button>
+                    <button type="button" onclick="toggleQuickTag('SOS')" id="sideSosBtn" class="btn btn-dark border-secondary text-danger text-start btn-sm">
+                        <i class="fa-solid fa-bell me-2"></i> Emergency SOS Alerts
+                    </button>
+                    <button type="button" onclick="toggleQuickTag('EVIDENCE')" id="sideEvidenceBtn" class="btn btn-dark border-secondary text-info text-start btn-sm">
+                        <i class="fa-solid fa-photo-film me-2"></i> Attached Media Evidence
+                    </button>
+                    <button type="button" onclick="filterByStatus('UNDER_INVESTIGATION')" class="btn btn-dark border-secondary text-light text-start btn-sm">
+                        <i class="fa-solid fa-magnifying-glass me-2 text-info"></i> Active Investigations
+                    </button>
+                    <button type="button" onclick="filterByStatus('RESOLVED')" class="btn btn-dark border-secondary text-light text-start btn-sm">
+                        <i class="fa-solid fa-circle-check me-2 text-success"></i> Resolved Records
+                    </button>
+                </div>
+            </div>
+            <div class="px-2 mt-4">
+                <a th:href="@{/logout}" class="btn btn-outline-danger w-100 btn-sm">
+                    <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="col-md-9 col-lg-10 px-md-4 py-4">
+
+            <!-- Flash Alerts -->
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show bg-success bg-opacity-25 text-success border-success" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i>
+                <span th:text="${successMessage}">Operation completed.</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show bg-danger bg-opacity-25 text-danger border-danger" role="alert">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                <span th:text="${errorMessage}">An error occurred.</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom border-secondary">
+                <div>
+                    <h2 class="h3 fw-bold mb-1">Judicial Case &amp; Evidence Oversight</h2>
+                    <p class="text-secondary mb-0">Review registered incidents, media evidence, SOS dispatches, and log judicial hearing orders</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark text-info border border-info px-3 py-2">
+                        <i class="fa-solid fa-user-shield me-1"></i> Identity Masking Enforced
+                    </span>
+                    <span class="badge bg-warning text-dark px-3 py-2 fw-semibold">
+                        <i class="fa-solid fa-gavel me-1"></i> Judicial Order &amp; Audit View
+                    </span>
+                </div>
+            </div>
+
+            <!-- Active SOS Banner -->
+            <div id="courtSosBanner" class="sos-banner p-3 mb-4 d-none">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-danger p-2 rounded-circle">
+                            <i class="fa-solid fa-bell"></i>
+                        </span>
+                        <div>
+                            <strong class="text-danger d-block">Emergency SOS Cases in Judicial Docket (<span id="sosBannerCount">0</span>)</strong>
+                            <small class="text-light">High-priority citizen SOS alerts are flagged below for judicial oversight and evidentiary audit.</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-danger fw-semibold" onclick="toggleQuickTag('SOS')">
+                        Filter SOS Matters
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Row (Clickable Filter) -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card-court stat-card p-3" onclick="filterByStatus('PENDING')">
+                        <span class="text-secondary small fw-semibold">PENDING CASES</span>
+                        <h3 class="fw-bold text-warning mt-1 mb-0" th:text="${pendingCount != null ? pendingCount : 0}">0</h3>
+                        <small class="text-secondary">Click to filter pending</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card-court stat-card p-3" onclick="filterByStatus('UNDER_INVESTIGATION')">
+                        <span class="text-secondary small fw-semibold">UNDER INVESTIGATION</span>
+                        <h3 class="fw-bold text-info mt-1 mb-0" th:text="${investigationCount != null ? investigationCount : 0}">0</h3>
+                        <small class="text-secondary">Click to filter investigating</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card-court stat-card p-3" onclick="filterByStatus('RESOLVED')">
+                        <span class="text-secondary small fw-semibold">RESOLVED CASES</span>
+                        <h3 class="fw-bold text-success mt-1 mb-0" th:text="${resolvedCount != null ? resolvedCount : 0}">0</h3>
+                        <small class="text-secondary">Click to filter resolved</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card-court stat-card p-3" onclick="toggleQuickTag('EVIDENCE')">
+                        <span class="text-secondary small fw-semibold">MEDIA EVIDENCE FILES</span>
+                        <h3 class="fw-bold text-info mt-1 mb-0" id="evidenceStatCount">0</h3>
+                        <small class="text-secondary">Click to filter evidence</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incidents Table -->
+            <div class="card-court p-4">
+                <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-1"><i class="fa-solid fa-folder-tree text-warning me-2"></i> Case Docket &amp; AI Triage Records</h5>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            <button type="button" id="pillAll" class="btn btn-warning btn-sm py-0 px-2" onclick="resetFilters()">All</button>
+                            <button type="button" id="pillSos" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="toggleQuickTag('SOS')">
+                                <i class="fa-solid fa-bell me-1"></i> SOS Only
+                            </button>
+                            <button type="button" id="pillEvidence" class="btn btn-outline-info btn-sm py-0 px-2" onclick="toggleQuickTag('EVIDENCE')">
+                                <i class="fa-solid fa-photo-film me-1"></i> With Evidence
+                            </button>
+                            <button type="button" id="pillAnon" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="toggleQuickTag('ANONYMOUS')">
+                                <i class="fa-solid fa-user-secret me-1"></i> Anonymous
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <input id="courtSearch" type="text" class="form-control form-control-sm bg-dark text-light border-secondary"
+                               style="width: 225px;" placeholder="Search token, alias, SOS, location..." oninput="applyCourtFilters()">
+                        <select id="courtCategoryFilter" class="form-select form-select-sm bg-dark text-light border-secondary"
+                                style="width: 170px;" onchange="applyCourtFilters()">
+                            <option value="ALL">All Categories</option>
+                            <option value="EMERGENCY_SOS">Emergency SOS</option>
+                            <option value="WOMEN_SAFETY">Women Safety</option>
+                            <option value="CYBER_CRIME">Cyber Crime</option>
+                            <option value="THEFT">Theft / Burglary</option>
+                            <option value="HARASSMENT">Harassment</option>
+                            <option value="PHYSICAL_ASSAULT">Physical Assault</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                        <select id="courtStatusFilter" class="form-select form-select-sm bg-dark text-light border-secondary"
+                                style="width: 165px;" onchange="applyCourtFilters()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="UNDER_INVESTIGATION">UNDER_INVESTIGATION</option>
+                            <option value="RESOLVED">RESOLVED</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-court table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Case Token</th>
+                                <th>Complainant</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>AI Threat</th>
+                                <th>Evidence</th>
+                                <th>AI Analysis Summary</th>
+                                <th>Status</th>
+                                <th>Filed On</th>
+                                <th class="text-end">Dossier &amp; Order</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courtDocketBody">
+                            <tr th:if="${incidents == null or #lists.isEmpty(incidents)}">
+                                <td colspan="10" class="text-center text-secondary py-4">No case records available.</td>
+                            </tr>
+                            <tr th:each="inc : ${incidents}"
+                                th:classappend="${inc.sosAlert} ? 'docket-row sos-row' : 'docket-row'"
+                                th:attr="data-id=${inc.id},
+                                         data-token='#ABH-' + ${inc.id},
+                                         data-citizen=${inc.anonymous ? 'ANON-CASE-' + inc.id + ' (Anonymous Citizen)' : (inc.user != null ? inc.user.fullName : 'Citizen')},
+                                         data-email=${inc.anonymous ? 'Identity Masked — Protected Under Anonymous Filing' : (inc.user != null && inc.user.email != null ? inc.user.email : 'Not provided')},
+                                         data-category=${inc.category},
+                                         data-location=${inc.location},
+                                         data-anonymous=${inc.anonymous},
+                                         data-sos=${inc.sosAlert},
+                                         data-status=${inc.status != null ? inc.status.toString() : 'PENDING'},
+                                         data-threat=${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'},
+                                         data-summary=${inc.aiAnalysisSummary != null ? inc.aiAnalysisSummary : 'No AI summary available.'},
+                                         data-description=${inc.description != null ? inc.description : 'No description provided.'},
+                                         data-evidence-name=${inc.evidenceFileName != null ? inc.evidenceFileName : ''},
+                                         data-evidence-type=${inc.evidenceFileType != null ? inc.evidenceFileType : ''}">
+                                <td class="fw-bold text-warning text-nowrap">
+                                    <span th:text="'#ABH-' + ${inc.id}">#ABH-1</span>
+                                    <span th:if="${inc.sosAlert}" class="badge bg-danger ms-1">SOS</span>
+                                </td>
+                                <td>
+                                    <span th:if="${inc.anonymous}" class="badge bg-secondary">
+                                        <i class="fa-solid fa-user-secret me-1"></i>
+                                        <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-1</span>
+                                    </span>
+                                    <span th:if="${!inc.anonymous}"
+                                          th:text="${inc.user != null ? inc.user.fullName : 'Citizen'}">Citizen</span>
+                                </td>
+                                <td th:text="${inc.category}">CATEGORY</td>
+                                <td th:text="${inc.location}">Location</td>
+                                <td>
+                                    <span th:if="${inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                                          class="badge bg-danger" th:text="${inc.aiThreatLevel}">HIGH</span>
+                                    <span th:if="${inc.aiThreatLevel == 'MEDIUM'}"
+                                          class="badge bg-warning text-dark" th:text="${inc.aiThreatLevel}">MEDIUM</span>
+                                    <span th:if="${inc.aiThreatLevel == null or (inc.aiThreatLevel != 'HIGH' and inc.aiThreatLevel != 'CRITICAL' and inc.aiThreatLevel != 'MEDIUM')}"
+                                          class="badge bg-success" th:text="${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'}">LOW</span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <button th:if="${inc.evidenceFileName != null and !#strings.isEmpty(inc.evidenceFileName)}"
+                                            type="button"
+                                            class="btn btn-sm btn-outline-info py-0 px-2"
+                                            onclick="openCaseModal(this, true)">
+                                        <i th:if="${inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'image/')}" class="fa-solid fa-image me-1"></i>
+                                        <i th:if="${inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'video/')}" class="fa-solid fa-video me-1"></i>
+                                        <i th:if="${inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'audio/')}" class="fa-solid fa-microphone-lines me-1"></i>
+                                        <i th:if="${inc.evidenceFileType == null or (!#strings.startsWith(inc.evidenceFileType, 'image/') and !#strings.startsWith(inc.evidenceFileType, 'video/') and !#strings.startsWith(inc.evidenceFileType, 'audio/'))}" class="fa-solid fa-paperclip me-1"></i>
+                                        <span th:text="${inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'image/') ? 'Image' : (inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'video/') ? 'Video' : (inc.evidenceFileType != null and #strings.startsWith(inc.evidenceFileType, 'audio/') ? 'Audio' : 'Media'))}">Media</span>
+                                    </button>
+                                    <span th:if="${inc.evidenceFileName == null or #strings.isEmpty(inc.evidenceFileName)}"
+                                          class="text-secondary small">None</span>
+                                </td>
+                                <td class="small text-secondary" style="max-width: 240px;"
+                                    th:text="${inc.aiAnalysisSummary != null ? inc.aiAnalysisSummary : 'No AI summary available.'}">
+                                    Summary
+                                </td>
+                                <td>
+                                    <span th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}"
+                                          class="badge bg-info text-dark" th:text="${inc.status}">UNDER_INVESTIGATION</span>
+                                    <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}"
+                                          class="badge bg-success" th:text="${inc.status}">RESOLVED</span>
+                                    <span th:if="${inc.status == null or (inc.status.toString() != 'UNDER_INVESTIGATION' and inc.status.toString() != 'RESOLVED')}"
+                                          class="badge bg-warning text-dark" th:text="${inc.status != null ? inc.status : 'PENDING'}">PENDING</span>
+                                </td>
+                                <td class="text-nowrap" th:text="${inc.createdAt != null ? #temporals.format(inc.createdAt, 'dd MMM yyyy, HH:mm') : 'N/A'}">
+                                    01 Dec 2026
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="openCaseModal(this, false)" title="Inspect Case &amp; Log Hearing Order">
+                                        <i class="fa-solid fa-gavel me-1"></i> Dossier
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Judicial Dossier, Media Evidence & Hearing Order Modal -->
+<div class="modal fade" id="judicialCaseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-light border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-warning" id="modalCaseToken">Case Dossier</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalSosNotice" class="alert alert-danger py-2 px-3 small d-none mb-3">
+                    <i class="fa-solid fa-bell me-2"></i>
+                    <strong>EMERGENCY SOS DISPATCH:</strong> Citizen triggered high-priority SOS alert for this matter.
+                </div>
+
+                <div class="row g-3 mb-3 small">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-secondary bg-opacity-10 border border-secondary h-100">
+                            <span class="text-secondary d-block">Complainant Identity</span>
+                            <strong id="modalComplainant">-</strong>
+                            <div class="text-secondary mt-1" id="modalComplainantEmail">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-secondary bg-opacity-10 border border-secondary h-100">
+                            <span class="text-secondary d-block">Category &amp; Case Status</span>
+                            <strong id="modalCategoryStatus">-</strong>
+                            <div class="text-secondary mt-1" id="modalLocation">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded bg-secondary bg-opacity-10 border border-secondary mb-3">
+                    <span class="text-secondary small d-block mb-1">Incident Description</span>
+                    <p class="mb-0 small" style="white-space: pre-line;" id="modalDescription">-</p>
+                </div>
+
+                <!-- Attached Media Evidence Preview Section -->
+                <div class="p-3 rounded bg-secondary bg-opacity-10 border border-info mb-3" id="modalEvidenceSection">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="text-info small fw-semibold">
+                            <i class="fa-solid fa-photo-film me-1"></i> Attached Evidentiary Media
+                        </span>
+                        <a id="modalEvidenceDownloadLink" href="#" target="_blank" rel="noopener noreferrer"
+                           class="btn btn-sm btn-outline-info py-0 px-2 d-none">
+                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Original
+                        </a>
+                    </div>
+                    <div id="modalEvidenceViewer" class="text-center">
+                        <span class="text-secondary small">No media evidence attached to this record.</span>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded bg-warning bg-opacity-10 border border-warning mb-3">
+                    <span class="text-warning small fw-semibold d-block mb-1">AI Threat Triage (<span id="modalThreat">LOW</span>)</span>
+                    <p class="mb-0 small" id="modalSummary">-</p>
+                </div>
+
+                <!-- Judicial Hearing / Order Status Form -->
+                <div class="p-3 rounded bg-dark border border-warning">
+                    <h6 class="fw-bold text-warning mb-2">
+                        <i class="fa-solid fa-gavel me-1"></i> Update Judicial Hearing / Order Status
+                    </h6>
+                    <form th:action="@{/court/update-hearing}" method="post" class="row g-2 small">
+                        <input type="hidden" id="hearingIncidentId" name="incidentId" value="">
+
+                        <div class="col-md-4">
+                            <label for="hearingStageSelect" class="form-label text-secondary mb-1">Hearing / Court Stage</label>
+                            <select id="hearingStageSelect" name="hearingStage" class="form-select form-select-sm bg-secondary bg-opacity-10 text-light border-secondary" required>
+                                <option value="COGNIZANCE_REVIEW">Cognizance / Initial Review</option>
+                                <option value="LISTED_FOR_HEARING">Listed for Hearing</option>
+                                <option value="TRIAL_IN_PROGRESS">Trial / Arguments in Progress</option>
+                                <option value="ADJOURNED">Adjourned to Next Date</option>
+                                <option value="ORDER_RESERVED">Order / Judgment Reserved</option>
+                                <option value="DISPOSED_VERDICT">Disposed / Final Order Passed</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="nextHearingDateInput" class="form-label text-secondary mb-1">Next Hearing Date (Optional)</label>
+                            <input type="date" id="nextHearingDateInput" name="nextHearingDate"
+                                   class="form-control form-control-sm bg-secondary bg-opacity-10 text-light border-secondary">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="courtCaseStatusSelect" class="form-label text-secondary mb-1">Case Status</label>
+                            <select id="courtCaseStatusSelect" name="status" class="form-select form-select-sm bg-secondary bg-opacity-10 text-light border-secondary">
+                                <option value="">Keep Current Status</option>
+                                <option value="PENDING">PENDING</option>
+                                <option value="UNDER_INVESTIGATION">UNDER_INVESTIGATION</option>
+                                <option value="RESOLVED">RESOLVED</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 mt-2">
+                            <label for="hearingOrderNoteInput" class="form-label text-secondary mb-1">Judicial Order / Hearing Proceeding Note</label>
+                            <textarea id="hearingOrderNoteInput" name="orderNote" rows="2"
+                                      class="form-control form-control-sm bg-secondary bg-opacity-10 text-light border-secondary"
+                                      placeholder="e.g., Notice issued; investigation status report sought before next hearing..." required></textarea>
+                        </div>
+
+                        <div class="col-12 text-end mt-2">
+                            <button type="submit" class="btn btn-warning btn-sm fw-bold px-3">
+                                <i class="fa-solid fa-floppy-disk me-1"></i> Save Hearing &amp; Order Note
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let activeQuickTag = 'ALL'; // ALL | SOS | EVIDENCE | ANONYMOUS
+
+    function updateCourtCounters() {
+        const rows = document.querySelectorAll('.docket-row');
+        let sosCount = 0;
+        let evidenceCount = 0;
+
+        rows.forEach(row => {
+            if (row.dataset.sos === 'true') sosCount++;
+            if ((row.dataset.evidenceName || '').trim() !== '') evidenceCount++;
+        });
+
+        const evidenceStatEl = document.getElementById('evidenceStatCount');
+        if (evidenceStatEl) evidenceStatEl.textContent = evidenceCount;
+
+        const sosBanner = document.getElementById('courtSosBanner');
+        const sosBannerCount = document.getElementById('sosBannerCount');
+        if (sosBanner && sosBannerCount) {
+            sosBannerCount.textContent = sosCount;
+            if (sosCount > 0) {
+                sosBanner.classList.remove('d-none');
+            } else {
+                sosBanner.classList.add('d-none');
+            }
+        }
+    }
+
+    function syncQuickPillStyles() {
+        const map = {
+            ALL: 'pillAll',
+            SOS: 'pillSos',
+            EVIDENCE: 'pillEvidence',
+            ANONYMOUS: 'pillAnon'
+        };
+        Object.entries(map).forEach(([key, id]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('active', activeQuickTag === key);
+        });
+    }
+
+    function toggleQuickTag(tag) {
+        activeQuickTag = (activeQuickTag === tag) ? 'ALL' : tag;
+        syncQuickPillStyles();
+        applyCourtFilters();
+    }
+
+    function applyCourtFilters() {
+        const q = (document.getElementById('courtSearch').value || '').trim().toLowerCase();
+        const cat = document.getElementById('courtCategoryFilter').value;
+        const st = document.getElementById('courtStatusFilter').value;
+
+        document.querySelectorAll('.docket-row').forEach(row => {
+            const token = (row.dataset.token || '').toLowerCase();
+            const citizen = (row.dataset.citizen || '').toLowerCase();
+            const loc = (row.dataset.location || '').toLowerCase();
+            const isSos = row.dataset.sos === 'true';
+            const isAnon = row.dataset.anonymous === 'true';
+            const hasEvidence = (row.dataset.evidenceName || '').trim() !== '';
+            const modeText = (isSos ? 'sos ' : '') + (isAnon ? 'anonymous anon ' : '') + (hasEvidence ? 'evidence media' : '');
+            const rowCat = row.dataset.category || '';
+            const rowStatus = row.dataset.status || '';
+
+            const matchSearch = !q || token.includes(q) || citizen.includes(q) || loc.includes(q) || modeText.includes(q);
+            const matchCat = cat === 'ALL' || rowCat === cat;
+            const matchStatus = st === 'ALL' || rowStatus === st;
+
+            let matchTag = true;
+            if (activeQuickTag === 'SOS') matchTag = isSos;
+            else if (activeQuickTag === 'EVIDENCE') matchTag = hasEvidence;
+            else if (activeQuickTag === 'ANONYMOUS') matchTag = isAnon;
+
+            row.style.display = (matchSearch && matchCat && matchStatus && matchTag) ? '' : 'none';
+        });
+    }
+
+    function filterByStatus(statusValue) {
+        const select = document.getElementById('courtStatusFilter');
+        select.value = select.value === statusValue ? 'ALL' : statusValue;
+        applyCourtFilters();
+    }
+
+    function resetFilters() {
+        activeQuickTag = 'ALL';
+        syncQuickPillStyles();
+        document.getElementById('courtSearch').value = '';
+        document.getElementById('courtCategoryFilter').value = 'ALL';
+        document.getElementById('courtStatusFilter').value = 'ALL';
+        applyCourtFilters();
+    }
+
+    function renderModalEvidence(fileName, fileType) {
+        const viewer = document.getElementById('modalEvidenceViewer');
+        const downloadLink = document.getElementById('modalEvidenceDownloadLink');
+
+        if (!fileName) {
+            viewer.innerHTML = '<span class="text-secondary small">No media evidence attached to this record.</span>';
+            downloadLink.classList.add('d-none');
+            downloadLink.href = '#';
+            return;
+        }
+
+        const safeUrl = '/evidence/' + encodeURIComponent(fileName);
+        const mime = (fileType || '').toLowerCase();
+        const lowerName = fileName.toLowerCase();
+
+        downloadLink.href = safeUrl;
+        downloadLink.classList.remove('d-none');
+
+        const isImage = mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lowerName);
+        const isVideo = mime.startsWith('video/') || /\.(mp4|webm|ogg|mov|avi|mkv)$/.test(lowerName);
+        const isAudio = mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/.test(lowerName);
+
+        let previewHtml = `<div class="small text-info mb-2 font-mono"><i class="fa-solid fa-paperclip me-1"></i>${escapeHtml(fileName)}</div>`;
+
+        if (isImage) {
+            previewHtml += `<img src="${safeUrl}" alt="Attached Case Evidence" class="img-fluid rounded border border-secondary" style="max-height: 360px;">`;
+        } else if (isVideo) {
+            previewHtml += `<video src="${safeUrl}" controls preload="metadata" class="w-100 rounded border border-secondary bg-black" style="max-height: 360px;">Your browser does not support video playback.</video>`;
+        } else if (isAudio) {
+            previewHtml += `<audio src="${safeUrl}" controls preload="metadata" class="w-100 mt-1">Your browser does not support audio playback.</audio>`;
+        } else {
+            previewHtml += `<p class="text-secondary small mb-0">Inline preview unavailable for this format. Use "Open Original" to inspect.</p>`;
+        }
+
+        viewer.innerHTML = previewHtml;
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function openCaseModal(triggerEl, focusEvidence) {
+        const row = triggerEl.closest('tr');
+        if (!row) return;
+
+        const isSos = row.dataset.sos === 'true';
+        const sosTag = isSos ? ' [SOS ALERT]' : '';
+
+        document.getElementById('modalCaseToken').textContent = 'Case Dossier — ' + (row.dataset.token || '') + sosTag;
+        document.getElementById('modalComplainant').textContent = row.dataset.citizen || 'Citizen';
+        document.getElementById('modalComplainantEmail').textContent = row.dataset.email || '';
+        document.getElementById('modalCategoryStatus').textContent =
+            (row.dataset.category || '') + ' | ' + (row.dataset.status || '');
+        document.getElementById('modalLocation').textContent = 'Location: ' + (row.dataset.location || 'N/A');
+        document.getElementById('modalDescription').textContent = row.dataset.description || '';
+        document.getElementById('modalThreat').textContent = row.dataset.threat || 'LOW';
+        document.getElementById('modalSummary').textContent = row.dataset.summary || '';
+
+        // Populate Judicial Hearing / Order Form fields
+        document.getElementById('hearingIncidentId').value = row.dataset.id || '';
+        document.getElementById('hearingStageSelect').value = 'LISTED_FOR_HEARING';
+        document.getElementById('nextHearingDateInput').value = '';
+        document.getElementById('courtCaseStatusSelect').value = '';
+        document.getElementById('hearingOrderNoteInput').value = '';
+
+        const sosNotice = document.getElementById('modalSosNotice');
+        if (sosNotice) {
+            sosNotice.classList.toggle('d-none', !isSos);
+        }
+
+        renderModalEvidence(row.dataset.evidenceName || '', row.dataset.evidenceType || '');
+
+        const modalEl = document.getElementById('judicialCaseModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+
+        if (focusEvidence) {
+            setTimeout(() => {
+                document.getElementById('modalEvidenceSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 200);
+        }
+    }
+
+    document.getElementById('judicialCaseModal')?.addEventListener('hidden.bs.modal', () => {
+        document.querySelectorAll('#modalEvidenceViewer video, #modalEvidenceViewer audio').forEach(media => {
+            media.pause();
+            media.currentTime = 0;
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        updateCourtCounters();
+        syncQuickPillStyles();
+    });
+</script>
+</body>
+</html>

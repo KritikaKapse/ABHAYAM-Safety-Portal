@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | User Profile &amp; Complaint History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+        .card-admin {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+        }
+        .table-admin {
+            --bs-table-bg: #1e293b;
+            --bs-table-color: #f8fafc;
+            --bs-table-hover-bg: #273549;
+            --bs-table-hover-color: #ffffff;
+            --bs-table-border-color: #334155;
+            margin-bottom: 0;
+        }
+        .table-admin th {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            border-color: #334155;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .table-admin td {
+            background-color: #1e293b;
+            color: #f8fafc;
+            border-color: #334155;
+            vertical-align: middle;
+        }
+        .sos-row td {
+            background-color: rgba(239, 68, 68, 0.08) !important;
+        }
+    </style>
+</head>
+<body>
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom border-secondary">
+        <div>
+            <h2 class="h3 fw-bold mb-1">User Inspector &amp; Incident Trail</h2>
+            <p class="text-secondary mb-0">Admin view for <span class="text-info" th:text="${user != null ? user.fullName : 'Admin'}">Admin</span></p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a th:href="@{/public/cases}" class="btn btn-outline-warning btn-sm">
+                <i class="fa-solid fa-scale-balanced me-1"></i> Public &amp; Court Feed
+            </a>
+            <a th:href="@{/admin/dashboard}" class="btn btn-outline-info btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Admin Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- User Profile Card -->
+    <div class="card-admin p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <span class="text-secondary small text-uppercase">Selected User Profile</span>
+                <h4 class="fw-bold mt-1 mb-0" th:text="${selectedUser.fullName}">User Name</h4>
+            </div>
+            <span class="badge bg-info text-dark px-3 py-2" th:text="${selectedUser.role}">ROLE_CITIZEN</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 rounded bg-dark border border-secondary">
+                    <small class="text-secondary d-block">User ID</small>
+                    <strong th:text="${selectedUser.id}">1</strong>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded bg-dark border border-secondary">
+                    <small class="text-secondary d-block">Email Address</small>
+                    <strong th:text="${selectedUser.email}">user@example.com</strong>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded bg-dark border border-secondary">
+                    <small class="text-secondary d-block">Joined On</small>
+                    <strong th:text="${selectedUser.createdAt != null ? #temporals.format(selectedUser.createdAt, 'dd MMM yyyy, hh:mm a') : 'N/A'}">
+                        01 Dec 2026
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Complaints Table -->
+    <div class="card-admin p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold m-0">
+                <i class="fa-solid fa-file-shield text-warning me-2"></i> Reported Incidents by This User
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="small text-secondary">
+                    <i class="fa-solid fa-user-shield text-info me-1"></i> Anonymous filings tagged as <code>ANON-CASE-&lt;id&gt;</code>
+                </span>
+                <span class="badge bg-secondary" th:text="'Total: ' + ${userIncidents != null ? userIncidents.size() : 0}">Total: 0</span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-admin table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Token</th>
+                        <th>Mode &amp; Alias</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Description</th>
+                        <th>Evidence</th>
+                        <th>AI Threat</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${userIncidents == null or #lists.isEmpty(userIncidents)}">
+                        <td colspan="8" class="text-center text-secondary py-4">No complaints reported by this user yet.</td>
+                    </tr>
+                    <tr th:each="inc : ${userIncidents}"
+                        th:classappend="${inc.sosAlert} ? 'sos-row' : ''">
+                        <td class="fw-bold text-info text-nowrap" th:text="'#ABH-' + ${inc.id}">#ABH-1</td>
+                        <td class="text-nowrap">
+                            <span th:if="${inc.sosAlert}" class="badge bg-danger me-1">SOS</span>
+                            <span th:if="${inc.anonymous}" class="badge bg-secondary">
+                                <i class="fa-solid fa-user-secret me-1"></i>
+                                <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-1</span>
+                            </span>
+                            <span th:if="${!inc.sosAlert and !inc.anonymous}" class="badge bg-dark border border-secondary text-light">STD</span>
+                        </td>
+                        <td th:text="${inc.category}">CATEGORY</td>
+                        <td th:text="${inc.location}">Location</td>
+                        <td style="max-width: 260px;" th:text="${inc.description}">Incident description</td>
+                        <td class="text-nowrap">
+                            <button th:if="${inc.evidenceFileName != null and !#strings.isEmpty(inc.evidenceFileName)}"
+                                    type="button"
+                                    class="btn btn-sm btn-outline-info py-0 px-2"
+                                    th:attr="data-token='#ABH-' + ${inc.id},
+                                             data-evidence-name=${inc.evidenceFileName},
+                                             data-evidence-type=${inc.evidenceFileType != null ? inc.evidenceFileType : ''}"
+                                    onclick="openUserTrailEvidenceModal(this)">
+                                <i class="fa-solid fa-photo-film me-1"></i> Preview
+                            </button>
+                            <span th:if="${inc.evidenceFileName == null or #strings.isEmpty(inc.evidenceFileName)}"
+                                  class="text-secondary small">None</span>
+                        </td>
+                        <td>
+                            <span th:if="${inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                                  class="badge bg-danger" th:text="${inc.aiThreatLevel}">HIGH</span>
+                            <span th:if="${inc.aiThreatLevel == 'MEDIUM'}"
+                                  class="badge bg-warning text-dark" th:text="${inc.aiThreatLevel}">MEDIUM</span>
+                            <span th:if="${inc.aiThreatLevel == null or (inc.aiThreatLevel != 'HIGH' and inc.aiThreatLevel != 'CRITICAL' and inc.aiThreatLevel != 'MEDIUM')}"
+                                  class="badge bg-success" th:text="${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'}">LOW</span>
+                        </td>
+                        <td>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}"
+                                  class="badge bg-info text-dark" th:text="${inc.status}">UNDER_INVESTIGATION</span>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}"
+                                  class="badge bg-success" th:text="${inc.status}">RESOLVED</span>
+                            <span th:if="${inc.status == null or (inc.status.toString() != 'UNDER_INVESTIGATION' and inc.status.toString() != 'RESOLVED')}"
+                                  class="badge bg-warning text-dark" th:text="${inc.status != null ? inc.status : 'PENDING'}">PENDING</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Evidence Preview Modal -->
+<div class="modal fade" id="userTrailEvidenceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-info">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-info" id="userTrailEvidenceTitle">Attached Evidence</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center" id="userTrailEvidenceBody"></div>
+            <div class="modal-footer border-secondary">
+                <a id="userTrailEvidenceOpenLink" href="#" target="_blank" rel="noopener noreferrer"
+                   class="btn btn-sm btn-outline-info d-none">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Original
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function openUserTrailEvidenceModal(btn) {
+        const token = btn.dataset.token || '';
+        const fileName = btn.dataset.evidenceName || '';
+        const fileType = (btn.dataset.evidenceType || '').toLowerCase();
+        const lowerName = fileName.toLowerCase();
+
+        document.getElementById('userTrailEvidenceTitle').textContent = `Attached Evidence — ${token}`;
+        const body = document.getElementById('userTrailEvidenceBody');
+        const link = document.getElementById('userTrailEvidenceOpenLink');
+
+        if (!fileName) {
+            body.innerHTML = '<p class="text-secondary small mb-0">No media file attached.</p>';
+            link.classList.add('d-none');
+        } else {
+            const url = '/evidence/' + encodeURIComponent(fileName);
+            link.href = url;
+            link.classList.remove('d-none');
+
+            const isImage = fileType.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lowerName);
+            const isVideo = fileType.startsWith('video/') || /\.(mp4|webm|ogg|mov|avi|mkv)$/.test(lowerName);
+            const isAudio = fileType.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/.test(lowerName);
+
+            if (isImage) {
+                body.innerHTML = `<img src="${url}" alt="Evidence" class="img-fluid rounded border border-secondary" style="max-height: 360px;">`;
+            } else if (isVideo) {
+                body.innerHTML = `<video src="${url}" controls preload="metadata" class="w-100 rounded border border-secondary bg-black" style="max-height: 360px;"></video>`;
+            } else if (isAudio) {
+                body.innerHTML = `<audio src="${url}" controls preload="metadata" class="w-100"></audio>`;
+            } else {
+                body.innerHTML = `<p class="text-secondary small mb-0">Preview not available inline; use Open Original.</p>`;
+            }
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('userTrailEvidenceModal'));
+        modal.show();
+    }
+
+    document.getElementById('userTrailEvidenceModal')?.addEventListener('hidden.bs.modal', () => {
+        document.querySelectorAll('#userTrailEvidenceBody video, #userTrailEvidenceBody audio').forEach(el => {
+            el.pause();
+            el.currentTime = 0;
+        });
+    });
+</script>
+</body>
+</html>

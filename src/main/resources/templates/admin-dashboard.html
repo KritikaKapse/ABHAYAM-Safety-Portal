@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | System Administration &amp; Governance Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+        .sidebar {
+            background-color: #1e293b;
+            min-height: 100vh;
+            border-right: 1px solid #334155;
+        }
+        .card-admin {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+        }
+        .table-admin {
+            --bs-table-bg: #1e293b;
+            --bs-table-color: #f8fafc;
+            --bs-table-hover-bg: #273549;
+            --bs-table-hover-color: #ffffff;
+            --bs-table-border-color: #334155;
+            margin-bottom: 0;
+        }
+        .table-admin th {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            border-color: #334155;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .table-admin td {
+            background-color: #1e293b;
+            color: #f8fafc;
+            border-color: #334155;
+            vertical-align: middle;
+        }
+        .sos-row td {
+            background-color: rgba(239, 68, 68, 0.08) !important;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <aside class="col-md-3 col-lg-2 sidebar p-3 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center mb-4 px-2">
+                    <i class="fa-solid fa-user-gear fa-2x text-info me-2"></i>
+                    <div>
+                        <h5 class="m-0 fw-bold text-white">ABHAYAM</h5>
+                        <small class="text-info fw-semibold">Admin Console</small>
+                    </div>
+                </div>
+                <div class="px-2 py-2 rounded bg-dark border border-secondary mb-3">
+                    <small class="text-secondary d-block">System Administrator</small>
+                    <strong class="text-light" th:text="${user != null ? user.fullName : 'Admin'}">Admin</strong>
+                </div>
+                <div class="nav flex-column gap-1 px-1">
+                    <a href="#users-section" class="btn btn-dark border-info text-info text-start btn-sm">
+                        <i class="fa-solid fa-users me-2"></i> User Directory
+                    </a>
+                    <a href="#incidents-section" class="btn btn-dark border-secondary text-light text-start btn-sm">
+                        <i class="fa-solid fa-shield-halved me-2 text-success"></i> Incident &amp; AI Log
+                    </a>
+                    <a th:href="@{/public/cases}" class="btn btn-dark border-warning text-warning text-start btn-sm">
+                        <i class="fa-solid fa-scale-balanced me-2"></i> Public &amp; Court Feed
+                    </a>
+                </div>
+            </div>
+            <div class="px-2 mt-4">
+                <a th:href="@{/logout}" class="btn btn-outline-danger w-100 btn-sm">
+                    <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="col-md-9 col-lg-10 px-md-4 py-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom border-secondary">
+                <div>
+                    <h2 class="h3 fw-bold mb-1">Platform Governance &amp; User Directory</h2>
+                    <p class="text-secondary mb-0">Monitor registered roles, incident volume, media evidence, SOS alerts, and AI threat distribution</p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a th:href="@{/public/cases}" class="btn btn-outline-warning btn-sm fw-semibold">
+                        <i class="fa-solid fa-bullhorn me-1"></i> View Public &amp; Court Feed
+                    </a>
+                    <span class="badge bg-info text-dark px-3 py-2 fw-semibold">
+                        <i class="fa-solid fa-server me-1"></i> System Online
+                    </span>
+                </div>
+            </div>
+
+            <!-- Role & Incident Metrics -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card-admin p-3">
+                        <span class="text-secondary small fw-semibold">CITIZENS</span>
+                        <h3 class="fw-bold text-primary mt-1 mb-0" th:text="${citizenCount != null ? citizenCount : 0}">0</h3>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card-admin p-3">
+                        <span class="text-secondary small fw-semibold">POLICE OFFICERS</span>
+                        <h3 class="fw-bold text-warning mt-1 mb-0" th:text="${policeCount != null ? policeCount : 0}">0</h3>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card-admin p-3">
+                        <span class="text-secondary small fw-semibold">COURT AUTHORITIES</span>
+                        <h3 class="fw-bold text-info mt-1 mb-0" th:text="${courtCount != null ? courtCount : 0}">0</h3>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card-admin p-3">
+                        <span class="text-secondary small fw-semibold">TOTAL INCIDENTS</span>
+                        <h3 class="fw-bold text-success mt-1 mb-0" th:text="${incidents != null ? incidents.size() : 0}">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registered Users Search & Table -->
+            <div id="users-section" class="card-admin p-4 mb-4">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                    <h5 class="fw-bold m-0"><i class="fa-solid fa-users text-info me-2"></i> Registered Platform Users</h5>
+                    <form th:action="@{/admin/dashboard}" method="get" class="d-flex gap-2">
+                        <input type="text" name="keyword" th:value="${keyword}"
+                               class="form-control form-control-sm bg-dark text-light border-secondary"
+                               placeholder="Search name or email..." />
+                        <button type="submit" class="btn btn-sm btn-info fw-semibold">Search</button>
+                        <a th:if="${keyword != null and !#strings.isEmpty(keyword)}"
+                           th:href="@{/admin/dashboard}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-admin table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Joined On</th>
+                                <th>Inspect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${users == null or #lists.isEmpty(users)}">
+                                <td colspan="6" class="text-center text-secondary py-4">No users found.</td>
+                            </tr>
+                            <tr th:each="u : ${users}">
+                                <td th:text="${u.id}">1</td>
+                                <td>
+                                    <a th:href="@{/admin/user/{id}(id=${u.id})}"
+                                       class="fw-semibold text-info text-decoration-none"
+                                       th:text="${u.fullName}">Name</a>
+                                </td>
+                                <td th:text="${u.email}">email@example.com</td>
+                                <td>
+                                    <span th:if="${u.role == 'ROLE_ADMIN'}" class="badge bg-danger" th:text="${u.role}">ROLE_ADMIN</span>
+                                    <span th:if="${u.role == 'ROLE_POLICE'}" class="badge bg-warning text-dark" th:text="${u.role}">ROLE_POLICE</span>
+                                    <span th:if="${u.role == 'ROLE_COURT'}" class="badge bg-info text-dark" th:text="${u.role}">ROLE_COURT</span>
+                                    <span th:if="${u.role != 'ROLE_ADMIN' and u.role != 'ROLE_POLICE' and u.role != 'ROLE_COURT'}"
+                                          class="badge bg-primary" th:text="${u.role}">ROLE_CITIZEN</span>
+                                </td>
+                                <td th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'dd MMM yyyy') : 'N/A'}">
+                                    01 Dec 2026
+                                </td>
+                                <td>
+                                    <a th:href="@{/admin/user/{id}(id=${u.id})}" class="btn btn-sm btn-outline-info">
+                                        <i class="fa-solid fa-eye me-1"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Incidents Overview -->
+            <div id="incidents-section" class="card-admin p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold m-0"><i class="fa-solid fa-shield-halved text-success me-2"></i> Recent Incident &amp; AI Triage Log</h5>
+                    <span class="small text-secondary">
+                        <i class="fa-solid fa-user-shield text-info me-1"></i> Anonymous filings masked as <code>ANON-CASE-&lt;id&gt;</code>
+                    </span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-admin table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Token</th>
+                                <th>Reporter</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Evidence</th>
+                                <th>AI Threat</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${incidents == null or #lists.isEmpty(incidents)}">
+                                <td colspan="7" class="text-center text-secondary py-4">No incidents logged yet.</td>
+                            </tr>
+                            <tr th:each="inc : ${incidents}"
+                                th:classappend="${inc.sosAlert} ? 'sos-row' : ''">
+                                <td class="fw-bold text-info text-nowrap">
+                                    <span th:text="'#ABH-' + ${inc.id}">#ABH-1</span>
+                                    <span th:if="${inc.sosAlert}" class="badge bg-danger ms-1">SOS</span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span th:if="${inc.anonymous}" class="badge bg-secondary">
+                                        <i class="fa-solid fa-user-secret me-1"></i>
+                                        <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-1</span>
+                                    </span>
+                                    <span th:if="${!inc.anonymous}"
+                                          th:text="${inc.user != null ? inc.user.fullName : 'Citizen'}">Citizen</span>
+                                </td>
+                                <td th:text="${inc.category}">CATEGORY</td>
+                                <td th:text="${inc.location}">Location</td>
+                                <td class="text-nowrap">
+                                    <button th:if="${inc.evidenceFileName != null and !#strings.isEmpty(inc.evidenceFileName)}"
+                                            type="button"
+                                            class="btn btn-sm btn-outline-info py-0 px-2"
+                                            th:attr="data-token='#ABH-' + ${inc.id},
+                                                     data-evidence-name=${inc.evidenceFileName},
+                                                     data-evidence-type=${inc.evidenceFileType != null ? inc.evidenceFileType : ''}"
+                                            onclick="openAdminEvidenceModal(this)">
+                                        <i class="fa-solid fa-photo-film me-1"></i> Preview
+                                    </button>
+                                    <span th:if="${inc.evidenceFileName == null or #strings.isEmpty(inc.evidenceFileName)}"
+                                          class="text-secondary small">None</span>
+                                </td>
+                                <td>
+                                    <span th:if="${inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                                          class="badge bg-danger" th:text="${inc.aiThreatLevel}">HIGH</span>
+                                    <span th:if="${inc.aiThreatLevel == 'MEDIUM'}"
+                                          class="badge bg-warning text-dark" th:text="${inc.aiThreatLevel}">MEDIUM</span>
+                                    <span th:if="${inc.aiThreatLevel == null or (inc.aiThreatLevel != 'HIGH' and inc.aiThreatLevel != 'CRITICAL' and inc.aiThreatLevel != 'MEDIUM')}"
+                                          class="badge bg-success" th:text="${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'}">LOW</span>
+                                </td>
+                                <td>
+                                    <span th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}"
+                                          class="badge bg-info text-dark" th:text="${inc.status}">UNDER_INVESTIGATION</span>
+                                    <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}"
+                                          class="badge bg-success" th:text="${inc.status}">RESOLVED</span>
+                                    <span th:if="${inc.status == null or (inc.status.toString() != 'UNDER_INVESTIGATION' and inc.status.toString() != 'RESOLVED')}"
+                                          class="badge bg-warning text-dark" th:text="${inc.status != null ? inc.status : 'PENDING'}">PENDING</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Evidence Preview Modal -->
+<div class="modal fade" id="adminEvidenceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-info">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-info" id="adminEvidenceTitle">Attached Evidence</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center" id="adminEvidenceBody"></div>
+            <div class="modal-footer border-secondary">
+                <a id="adminEvidenceOpenLink" href="#" target="_blank" rel="noopener noreferrer"
+                   class="btn btn-sm btn-outline-info d-none">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Original
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function openAdminEvidenceModal(btn) {
+        const token = btn.dataset.token || '';
+        const fileName = btn.dataset.evidenceName || '';
+        const fileType = (btn.dataset.evidenceType || '').toLowerCase();
+        const lowerName = fileName.toLowerCase();
+
+        document.getElementById('adminEvidenceTitle').textContent = `Attached Evidence — ${token}`;
+        const body = document.getElementById('adminEvidenceBody');
+        const link = document.getElementById('adminEvidenceOpenLink');
+
+        if (!fileName) {
+            body.innerHTML = '<p class="text-secondary small mb-0">No media file attached.</p>';
+            link.classList.add('d-none');
+        } else {
+            const url = '/evidence/' + encodeURIComponent(fileName);
+            link.href = url;
+            link.classList.remove('d-none');
+
+            const isImage = fileType.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lowerName);
+            const isVideo = fileType.startsWith('video/') || /\.(mp4|webm|ogg|mov|avi|mkv)$/.test(lowerName);
+            const isAudio = fileType.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/.test(lowerName);
+
+            if (isImage) {
+                body.innerHTML = `<img src="${url}" alt="Evidence" class="img-fluid rounded border border-secondary" style="max-height: 360px;">`;
+            } else if (isVideo) {
+                body.innerHTML = `<video src="${url}" controls preload="metadata" class="w-100 rounded border border-secondary bg-black" style="max-height: 360px;"></video>`;
+            } else if (isAudio) {
+                body.innerHTML = `<audio src="${url}" controls preload="metadata" class="w-100"></audio>`;
+            } else {
+                body.innerHTML = `<p class="text-secondary small mb-0">Preview not available inline; use Open Original.</p>`;
+            }
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('adminEvidenceModal'));
+        modal.show();
+    }
+
+    document.getElementById('adminEvidenceModal')?.addEventListener('hidden.bs.modal', () => {
+        document.querySelectorAll('#adminEvidenceBody video, #adminEvidenceBody audio').forEach(el => {
+            el.pause();
+            el.currentTime = 0;
+        });
+    });
+</script>
+</body>
+</html>

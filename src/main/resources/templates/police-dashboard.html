@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | Law Enforcement AI Operations Hub</title>
+
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            900: '#0b1329',
+                            800: '#1c2541',
+                            700: '#2a3a5e',
+                        },
+                        accent: {
+                            blue: '#3a86ff',
+                            amber: '#ffbe0b',
+                            rose: '#ff006e',
+                            emerald: '#06d6a0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1329;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a3a5e;
+            border-radius: 4px;
+        }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-navy-900 text-slate-100 min-h-screen flex"
+      x-data="{
+          activeNav: 'console',
+          searchQuery: '',
+          selectedCategory: 'ALL',
+          selectedStatus: 'ALL',
+          highThreatOnly: false,
+          sosOnly: false,
+          evidenceOnly: false,
+          activeModalIncident: null,
+          getMapUrl(locationText) {
+              if (!locationText) return '';
+              const gpsMatch = locationText.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+              if (gpsMatch) {
+                  return `https://www.google.com/maps/search/?api=1&query=${gpsMatch[1]},${gpsMatch[2]}`;
+              }
+              return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationText)}`;
+          },
+          getEvidenceUrl(fileName) {
+              if (!fileName) return '';
+              return `/evidence/${encodeURIComponent(fileName)}`;
+          },
+          getEvidenceKind(inc) {
+              if (!inc || !inc.evidenceName) return 'none';
+
+              const type = (inc.evidenceType || '').toLowerCase();
+              if (type.startsWith('image/')) return 'image';
+              if (type.startsWith('video/')) return 'video';
+              if (type.startsWith('audio/')) return 'audio';
+
+              const name = inc.evidenceName.toLowerCase();
+              const dotIdx = name.lastIndexOf('.');
+              const ext = dotIdx > -1 ? name.slice(dotIdx + 1) : '';
+
+              if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return 'image';
+              if (['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'].includes(ext)) return 'video';
+              if (['mp3', 'wav', 'm4a', 'aac', 'flac', 'weba', 'oga'].includes(ext)) return 'audio';
+
+              return 'other';
+          },
+          matchesRow(el) {
+              const q = this.searchQuery.trim().toLowerCase();
+              const token = (el.dataset.token || '').toLowerCase();
+              const citizen = (el.dataset.citizen || '').toLowerCase();
+              const location = (el.dataset.location || '').toLowerCase();
+              const isSos = el.dataset.sos === 'true';
+              const hasEvidence = el.dataset.hasEvidence === 'true';
+              const modeText = ((isSos ? 'sos ' : '') + (el.dataset.anonymous === 'true' ? 'anonymous anon' : '') + (hasEvidence ? ' evidence media' : ''));
+              const category = el.dataset.category || '';
+              const status = el.dataset.status || '';
+              const threat = (el.dataset.threat || '').toUpperCase();
+
+              const matchesQuery = q === '' || token.includes(q) || citizen.includes(q) || location.includes(q) || modeText.includes(q);
+              const matchesCat = this.selectedCategory === 'ALL' || category === this.selectedCategory;
+              const matchesStat = this.selectedStatus === 'ALL' || status === this.selectedStatus;
+              const matchesThreat = !this.highThreatOnly || threat === 'HIGH' || threat === 'CRITICAL';
+              const matchesSos = !this.sosOnly || isSos;
+              const matchesEvidence = !this.evidenceOnly || hasEvidence;
+
+              return matchesQuery && matchesCat && matchesStat && matchesThreat && matchesSos && matchesEvidence;
+          }
+      }">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-navy-800 border-r border-navy-700/60 hidden md:flex flex-col justify-between p-4 sticky top-0 h-screen shrink-0">
+        <div>
+            <!-- App Brand Header -->
+            <div class="flex items-center gap-3 px-2 py-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-navy-900 shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-building-shield text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-wide text-white">ABHAYAM</h1>
+                    <span class="text-xs font-semibold text-amber-400 uppercase tracking-widest">Police HQ Portal</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1">
+                <a href="#complaints-section"
+                   @click="activeNav = 'console'; selectedStatus = 'ALL'; highThreatOnly = false; sosOnly = false; evidenceOnly = false"
+                   :class="activeNav === 'console' && !highThreatOnly && !sosOnly && !evidenceOnly
+                       ? 'bg-accent-blue/10 text-accent-blue border-accent-blue/20'
+                       : 'text-slate-400 hover:text-white hover:bg-navy-700/50 border-transparent'"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all">
+                    <i class="fa-solid fa-grip text-base"></i>
+                    <span>Incident Control Console</span>
+                </a>
+                <a href="#complaints-section"
+                   @click="activeNav = 'threat'; highThreatOnly = !highThreatOnly"
+                   :class="activeNav === 'threat' || highThreatOnly
+                       ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                       : 'text-slate-400 hover:text-white hover:bg-navy-700/50 border-transparent'"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all">
+                    <i class="fa-solid fa-brain text-base text-purple-400"></i>
+                    <span>High-Threat Filter</span>
+                    <span class="ml-auto bg-purple-500/20 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-500/30">Ollama</span>
+                </a>
+                <a href="#complaints-section"
+                   @click="sosOnly = !sosOnly"
+                   :class="sosOnly
+                       ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                       : 'text-slate-400 hover:text-white hover:bg-navy-700/50 border-transparent'"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all">
+                    <i class="fa-solid fa-bell text-base text-rose-400"></i>
+                    <span>Emergency SOS Alerts</span>
+                </a>
+                <a href="#metrics-section"
+                   @click="activeNav = 'overview'"
+                   :class="activeNav === 'overview'
+                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                       : 'text-slate-400 hover:text-white hover:bg-navy-700/50 border-transparent'"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all">
+                    <i class="fa-solid fa-chart-line text-base text-accent-emerald"></i>
+                    <span>Case Status Overview</span>
+                </a>
+                <a th:href="@{/public/cases}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-transparent text-amber-300 hover:text-amber-200 hover:bg-navy-700/50 text-sm font-medium transition-all">
+                    <i class="fa-solid fa-scale-balanced text-base text-amber-400"></i>
+                    <span>Public &amp; Court Feed</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile Footer & Logout -->
+        <div class="border-t border-navy-700/60 pt-4">
+            <div class="flex items-center justify-between px-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-navy-700 border border-slate-600 flex items-center justify-center font-bold text-amber-400">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-200" th:text="${user != null ? user.fullName : 'Officer On Duty'}">Officer Name</p>
+                        <p class="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Authorized
+                        </p>
+                    </div>
+                </div>
+                <a th:href="@{/logout}" title="Logout" class="text-slate-400 hover:text-rose-400 p-2 transition-colors">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+
+        <!-- Flash Messages -->
+        <div th:if="${successMessage}" class="mb-4 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-2">
+            <i class="fa-solid fa-circle-check"></i>
+            <span th:text="${successMessage}">Updated successfully.</span>
+        </div>
+        <div th:if="${errorMessage}" class="mb-4 px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span th:text="${errorMessage}">An error occurred.</span>
+        </div>
+
+        <!-- Header Dashboard Bar -->
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-navy-700/60 mb-6">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Operations Control Center</h2>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span> Live Broadcast
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Real-time Emergency Response &amp; Intelligent Threat Analytics Dispatch</p>
+            </div>
+
+            <!-- Public Feed Link & AI Engine Status Badge -->
+            <div class="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                <a th:href="@{/public/cases}"
+                   class="inline-flex items-center gap-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-bullhorn"></i> Public &amp; Court Cases
+                </a>
+                <div class="flex items-center gap-3 bg-navy-800 border border-navy-700 rounded-xl px-4 py-2">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">AI Threat Evaluator</p>
+                        <p class="text-xs font-bold text-purple-300">Ollama Engine Active</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Metric Grid Cards (Clickable to Filter Status) -->
+        <section id="metrics-section" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div @click="selectedStatus = selectedStatus === 'PENDING' ? 'ALL' : 'PENDING'"
+                 class="cursor-pointer bg-navy-800 border border-amber-500/20 rounded-2xl p-5 relative overflow-hidden group hover:border-amber-500/40 transition-all">
+                <div class="absolute -right-4 -bottom-4 text-amber-500/5 group-hover:text-amber-500/10 transition-colors">
+                    <i class="fa-solid fa-triangle-exclamation text-8xl"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">New Pending Reports</span>
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-bell"></i>
+                    </span>
+                </div>
+                <h3 class="text-3xl font-extrabold text-amber-400" th:text="${pendingCount != null ? pendingCount : 0}">0</h3>
+                <p class="text-[11px] text-slate-400 mt-1">Click to filter pending cases</p>
+            </div>
+
+            <div @click="selectedStatus = selectedStatus === 'UNDER_INVESTIGATION' ? 'ALL' : 'UNDER_INVESTIGATION'"
+                 class="cursor-pointer bg-navy-800 border border-accent-blue/20 rounded-2xl p-5 relative overflow-hidden group hover:border-accent-blue/40 transition-all">
+                <div class="absolute -right-4 -bottom-4 text-accent-blue/5 group-hover:text-accent-blue/10 transition-colors">
+                    <i class="fa-solid fa-magnifying-glass text-8xl"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Under Investigation</span>
+                    <span class="w-8 h-8 rounded-lg bg-accent-blue/10 text-accent-blue flex items-center justify-center">
+                        <i class="fa-solid fa-spinner animate-spin"></i>
+                    </span>
+                </div>
+                <h3 class="text-3xl font-extrabold text-accent-blue" th:text="${investigationCount != null ? investigationCount : 0}">0</h3>
+                <p class="text-[11px] text-slate-400 mt-1">Click to filter active investigations</p>
+            </div>
+
+            <div @click="selectedStatus = selectedStatus === 'RESOLVED' ? 'ALL' : 'RESOLVED'"
+                 class="cursor-pointer bg-navy-800 border border-emerald-500/20 rounded-2xl p-5 relative overflow-hidden group hover:border-emerald-500/40 transition-all">
+                <div class="absolute -right-4 -bottom-4 text-emerald-500/5 group-hover:text-emerald-500/10 transition-colors">
+                    <i class="fa-solid fa-circle-check text-8xl"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Cases Resolved</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-shield-check"></i>
+                    </span>
+                </div>
+                <h3 class="text-3xl font-extrabold text-emerald-400" th:text="${resolvedCount != null ? resolvedCount : 0}">0</h3>
+                <p class="text-[11px] text-slate-400 mt-1">Click to filter resolved cases</p>
+            </div>
+        </section>
+
+        <!-- Incidents Data Section -->
+        <section id="complaints-section" class="bg-navy-800 border border-navy-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+
+            <!-- Table Toolbar -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-amber-400"></i> Registered Citizen Complaints
+                    </h3>
+                    <p class="text-xs text-slate-400">All dispatch reports &amp; SOS alerts submitted via Citizen Portal</p>
+                </div>
+
+                <!-- Live Filters -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input x-model="searchQuery" type="text" placeholder="Search token, citizen, SOS, location..."
+                               class="bg-navy-900 border border-navy-700 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-accent-blue w-full sm:w-60 transition-all" />
+                    </div>
+
+                    <select x-model="selectedCategory" class="bg-navy-900 border border-navy-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-accent-blue cursor-pointer">
+                        <option value="ALL">All Categories</option>
+                        <option value="EMERGENCY_SOS">Emergency SOS</option>
+                        <option value="WOMEN_SAFETY">Women Safety</option>
+                        <option value="CYBER_CRIME">Cyber Crime</option>
+                        <option value="THEFT">Theft / Burglary</option>
+                        <option value="HARASSMENT">Harassment</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+
+                    <select x-model="selectedStatus" class="bg-navy-900 border border-navy-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-accent-blue cursor-pointer">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="UNDER_INVESTIGATION">Investigating</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+
+                    <button type="button"
+                            @click="sosOnly = !sosOnly"
+                            :class="sosOnly ? 'bg-rose-500/25 text-rose-200 border-rose-500/50' : 'bg-navy-900 text-slate-300 border-navy-700'"
+                            class="border text-xs rounded-xl px-3 py-2 font-medium transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-bell text-rose-400"></i> SOS Only
+                    </button>
+
+                    <button type="button"
+                            @click="evidenceOnly = !evidenceOnly"
+                            :class="evidenceOnly ? 'bg-accent-blue/25 text-blue-200 border-accent-blue/50' : 'bg-navy-900 text-slate-300 border-navy-700'"
+                            class="border text-xs rounded-xl px-3 py-2 font-medium transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-paperclip text-accent-blue"></i> Evidence Only
+                    </button>
+
+                    <button type="button"
+                            @click="highThreatOnly = !highThreatOnly; activeNav = highThreatOnly ? 'threat' : 'console'"
+                            :class="highThreatOnly ? 'bg-purple-500/20 text-purple-200 border-purple-500/40' : 'bg-navy-900 text-slate-300 border-navy-700'"
+                            class="border text-xs rounded-xl px-3 py-2 font-medium transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-amber-400"></i> High Threat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Incidents Table -->
+            <div class="overflow-x-auto rounded-xl border border-navy-700/60">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-navy-900/80 uppercase text-[10px] text-slate-400 tracking-wider border-b border-navy-700">
+                        <tr>
+                            <th class="py-3.5 px-4 font-semibold">Token ID</th>
+                            <th class="py-3.5 px-4 font-semibold">Citizen Name</th>
+                            <th class="py-3.5 px-4 font-semibold">Category</th>
+                            <th class="py-3.5 px-4 font-semibold">Location</th>
+                            <th class="py-3.5 px-4 font-semibold">Description</th>
+                            <th class="py-3.5 px-4 font-semibold">AI Threat Level</th>
+                            <th class="py-3.5 px-4 font-semibold">AI Analysis Summary</th>
+                            <th class="py-3.5 px-4 font-semibold">Filing Date</th>
+                            <th class="py-3.5 px-4 font-semibold">Current Status</th>
+                            <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-navy-700/60">
+
+                        <tr th:if="${incidents == null or #lists.isEmpty(incidents)}">
+                            <td colspan="10" class="py-10 text-center text-slate-500">
+                                <i class="fa-solid fa-folder-open text-3xl mb-2 text-navy-700"></i>
+                                <p class="text-sm">No citizen incidents logged in the system.</p>
+                            </td>
+                        </tr>
+
+                        <tr th:each="inc : ${incidents}"
+                            th:attr="data-token='#ABH-' + ${inc.id},
+                                     data-citizen=${inc.anonymous ? 'ANON-CASE-' + inc.id + ' (Anonymous Citizen)' : (inc.user != null ? inc.user.fullName : 'Anonymous Citizen')},
+                                     data-location=${inc.location},
+                                     data-anonymous=${inc.anonymous},
+                                     data-sos=${inc.sosAlert},
+                                     data-has-evidence=${inc.evidenceFileName != null and !#strings.isEmpty(inc.evidenceFileName)},
+                                     data-category=${inc.category},
+                                     data-status=${inc.status != null ? inc.status.toString() : 'PENDING'},
+                                     data-threat=${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'}"
+                            x-show="matchesRow($el)"
+                            :class="$el.dataset.sos === 'true' ? 'bg-rose-950/20 hover:bg-rose-900/25' : 'hover:bg-navy-700/30'"
+                            class="transition-colors group">
+
+                            <!-- Token ID + SOS Badge -->
+                            <td class="py-3.5 px-4 font-bold text-accent-blue whitespace-nowrap">
+                                <span th:text="'#ABH-' + ${inc.id}">#ABH-101</span>
+                                <span th:if="${inc.sosAlert}"
+                                      class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                                    SOS
+                                </span>
+                            </td>
+
+                            <!-- Masked / Normal Citizen Name -->
+                            <td class="py-3.5 px-4 font-medium text-white whitespace-nowrap">
+                                <span th:if="${inc.anonymous}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-slate-700/70 text-slate-200 border border-slate-600">
+                                    <i class="fa-solid fa-user-secret text-amber-300 text-[10px]"></i>
+                                    <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-101</span>
+                                </span>
+                                <span th:if="${!inc.anonymous}"
+                                      th:text="${inc.user != null ? inc.user.fullName : 'Anonymous Citizen'}">Citizen Name</span>
+                            </td>
+
+                            <!-- Category Badge -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-lg bg-navy-900 border border-slate-700 text-slate-300 font-semibold text-[11px]" th:text="${inc.category}">Category</span>
+                            </td>
+
+                            <!-- Location -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="flex items-center gap-1.5 text-slate-300">
+                                    <i class="fa-solid fa-location-dot text-rose-400 text-[10px]"></i>
+                                    <span th:text="${inc.location}">Location</span>
+                                </span>
+                            </td>
+
+                            <!-- Truncated Description + Evidence Indicator -->
+                            <td class="py-3.5 px-4 max-w-xs text-slate-400">
+                                <div class="truncate" th:text="${inc.description}" th:title="${inc.description}">Description details</div>
+                                <span th:if="${inc.evidenceFileName != null and !#strings.isEmpty(inc.evidenceFileName)}"
+                                      class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-accent-blue/15 text-accent-blue border border-accent-blue/30">
+                                    <i class="fa-solid fa-paperclip text-[9px]"></i> Evidence Attached
+                                </span>
+                            </td>
+
+                            <!-- Real AI Threat Level Badge -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span th:if="${inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30">
+                                    <i class="fa-solid fa-bolt text-[9px]"></i>
+                                    <span th:text="${inc.aiThreatLevel}">HIGH</span>
+                                </span>
+                                <span th:if="${inc.aiThreatLevel == 'MEDIUM'}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                                    <i class="fa-solid fa-triangle-exclamation text-[9px]"></i>
+                                    <span th:text="${inc.aiThreatLevel}">MEDIUM</span>
+                                </span>
+                                <span th:if="${inc.aiThreatLevel == null or (inc.aiThreatLevel != 'HIGH' and inc.aiThreatLevel != 'CRITICAL' and inc.aiThreatLevel != 'MEDIUM')}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                                    <i class="fa-solid fa-shield-check text-[9px]"></i>
+                                    <span th:text="${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'}">LOW</span>
+                                </span>
+                            </td>
+
+                            <!-- AI Analysis Summary -->
+                            <td class="py-3.5 px-4 max-w-xs text-purple-200/90 text-[11px]"
+                                th:text="${inc.aiAnalysisSummary != null ? inc.aiAnalysisSummary : 'Pending AI evaluation'}"
+                                th:title="${inc.aiAnalysisSummary}">
+                                AI analysis summary
+                            </td>
+
+                            <!-- Safe Filing Date -->
+                            <td class="py-3.5 px-4 text-slate-400 whitespace-nowrap"
+                                th:text="${inc.createdAt != null ? #temporals.format(inc.createdAt, 'dd MMM, HH:mm') : 'N/A'}">Date</td>
+
+                            <!-- Dynamic Status Badges -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span th:if="${inc.status != null and (inc.status.toString() == 'PENDING' or inc.status == 'PENDING')}"
+                                      class="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold text-[10px] flex items-center gap-1.5 w-fit">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pending
+                                </span>
+                                <span th:if="${inc.status != null and (inc.status.toString() == 'UNDER_INVESTIGATION' or inc.status == 'UNDER_INVESTIGATION')}"
+                                      class="px-2.5 py-1 rounded-full bg-accent-blue/10 text-accent-blue border border-accent-blue/20 font-semibold text-[10px] flex items-center gap-1.5 w-fit">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-accent-blue animate-pulse"></span> Investigating
+                                </span>
+                                <span th:if="${inc.status != null and (inc.status.toString() == 'RESOLVED' or inc.status == 'RESOLVED')}"
+                                      class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold text-[10px] flex items-center gap-1.5 w-fit">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Resolved
+                                </span>
+                            </td>
+
+                            <!-- Action Form Buttons + Inspect -->
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-2 justify-end">
+                                    <button type="button"
+                                            th:attr="data-token='#ABH-' + ${inc.id},
+                                                     data-citizen=${inc.anonymous ? 'ANON-CASE-' + inc.id + ' (Anonymous Citizen)' : (inc.user != null ? inc.user.fullName : 'Anonymous Citizen')},
+                                                     data-email=${inc.anonymous ? 'Identity Masked (Anonymous Report)' : (inc.user != null && inc.user.email != null ? inc.user.email : 'Not provided')},
+                                                     data-category=${inc.category},
+                                                     data-location=${inc.location},
+                                                     data-description=${inc.description},
+                                                     data-threat=${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'},
+                                                     data-summary=${inc.aiAnalysisSummary != null ? inc.aiAnalysisSummary : 'Pending AI evaluation'},
+                                                     data-status=${inc.status != null ? inc.status.toString() : 'PENDING'},
+                                                     data-sos=${inc.sosAlert},
+                                                     data-evidence-name=${inc.evidenceFileName != null ? inc.evidenceFileName : ''},
+                                                     data-evidence-type=${inc.evidenceFileType != null ? inc.evidenceFileType : ''}"
+                                            @click="activeModalIncident = {
+                                                token: $el.dataset.token,
+                                                citizen: $el.dataset.citizen,
+                                                email: $el.dataset.email,
+                                                category: $el.dataset.category,
+                                                location: $el.dataset.location,
+                                                description: $el.dataset.description,
+                                                threat: $el.dataset.threat,
+                                                summary: $el.dataset.summary,
+                                                status: $el.dataset.status,
+                                                sos: $el.dataset.sos === 'true',
+                                                evidenceName: $el.dataset.evidenceName,
+                                                evidenceType: $el.dataset.evidenceType
+                                            }"
+                                            class="bg-navy-900 hover:bg-navy-700 text-slate-200 border border-navy-700 px-2.5 py-1.5 rounded-lg text-xs transition-all"
+                                            title="View Full Case Details">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+
+                                    <form th:action="@{/police/update-status}" method="post" class="inline-flex items-center gap-2">
+                                        <input type="hidden" name="incidentId" th:value="${inc.id}" />
+
+                                        <button th:if="${inc.status != null and (inc.status.toString() == 'PENDING' or inc.status == 'PENDING')}"
+                                                name="status" value="UNDER_INVESTIGATION" type="submit"
+                                                class="bg-accent-blue hover:bg-blue-600 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-md shadow-blue-500/20 transition-all flex items-center gap-1">
+                                            <i class="fa-solid fa-handshake-angle text-[10px]"></i> Accept &amp; Investigate
+                                        </button>
+
+                                        <button th:if="${inc.status != null and (inc.status.toString() == 'UNDER_INVESTIGATION' or inc.status == 'UNDER_INVESTIGATION')}"
+                                                name="status" value="RESOLVED" type="submit"
+                                                class="bg-emerald-500 hover:bg-emerald-600 text-navy-900 font-bold px-3 py-1.5 rounded-lg text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center gap-1">
+                                            <i class="fa-solid fa-check text-[10px]"></i> Mark Resolved
+                                        </button>
+
+                                        <span th:if="${inc.status != null and (inc.status.toString() == 'RESOLVED' or inc.status == 'RESOLVED')}"
+                                              class="text-slate-500 text-[11px] font-medium flex items-center gap-1 justify-end">
+                                            <i class="fa-solid fa-lock text-[10px]"></i> Closed
+                                        </span>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Case Detail Modal -->
+    <div x-show="activeModalIncident"
+         x-cloak
+         @keydown.escape.window="activeModalIncident = null"
+         class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div @click.away="activeModalIncident = null"
+             class="bg-navy-800 border border-navy-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-navy-700 pb-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono text-accent-blue font-bold" x-text="activeModalIncident?.token"></span>
+                        <span x-show="activeModalIncident?.sos"
+                              class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                            SOS ALERT
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Incident Case Dossier</h3>
+                </div>
+                <button type="button" @click="activeModalIncident = null" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60">
+                    <p class="text-slate-400 mb-1">Citizen</p>
+                    <p class="font-semibold text-white" x-text="activeModalIncident?.citizen"></p>
+                    <p class="text-[11px] text-slate-400 mt-0.5" x-text="activeModalIncident?.email"></p>
+                </div>
+                <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60">
+                    <p class="text-slate-400 mb-1">Category &amp; Status</p>
+                    <p class="font-semibold text-amber-300" x-text="activeModalIncident?.category"></p>
+                    <p class="text-[11px] text-accent-blue mt-0.5" x-text="activeModalIncident?.status"></p>
+                </div>
+            </div>
+
+            <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60 text-xs flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-slate-400 mb-1">Location</p>
+                    <p class="text-white font-medium" x-text="activeModalIncident?.location"></p>
+                </div>
+                <a x-show="activeModalIncident?.location"
+                   :href="getMapUrl(activeModalIncident?.location)"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="bg-accent-blue/15 hover:bg-accent-blue/25 text-accent-blue border border-accent-blue/30 px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+                    <i class="fa-solid fa-map-location-dot mr-1"></i> Open Map
+                </a>
+            </div>
+
+            <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60 text-xs">
+                <p class="text-slate-400 mb-1">Description</p>
+                <p class="text-slate-200 whitespace-pre-line" x-text="activeModalIncident?.description"></p>
+            </div>
+
+            <!-- Submitted Evidence Preview -->
+            <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60 text-xs space-y-2">
+                <div class="flex items-center justify-between">
+                    <p class="text-slate-400 font-semibold">Attached Evidence Media</p>
+                    <a x-show="activeModalIncident?.evidenceName"
+                       :href="getEvidenceUrl(activeModalIncident?.evidenceName)"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="text-accent-blue hover:underline text-[11px]">
+                        Open / Download
+                    </a>
+                </div>
+
+                <template x-if="!activeModalIncident?.evidenceName">
+                    <p class="text-slate-500">No photo, video, or audio evidence attached.</p>
+                </template>
+
+                <template x-if="getEvidenceKind(activeModalIncident) === 'image'">
+                    <img :src="getEvidenceUrl(activeModalIncident?.evidenceName)"
+                         alt="Incident Evidence"
+                         class="max-h-60 rounded-lg border border-navy-700 object-contain bg-black" />
+                </template>
+
+                <template x-if="getEvidenceKind(activeModalIncident) === 'video'">
+                    <video :src="getEvidenceUrl(activeModalIncident?.evidenceName)"
+                           controls
+                           class="max-h-64 w-full rounded-lg border border-navy-700 bg-black"></video>
+                </template>
+
+                <template x-if="getEvidenceKind(activeModalIncident) === 'audio'">
+                    <audio :src="getEvidenceUrl(activeModalIncident?.evidenceName)"
+                           controls
+                           class="w-full"></audio>
+                </template>
+
+                <template x-if="getEvidenceKind(activeModalIncident) === 'other'">
+                    <p class="text-slate-300">
+                        Evidence file attached (<span class="font-mono" x-text="activeModalIncident?.evidenceName"></span>). Use <strong>Open / Download</strong> above to inspect.
+                    </p>
+                </template>
+            </div>
+
+            <div class="bg-navy-900/80 p-3 rounded-xl border border-purple-500/30 text-xs">
+                <p class="text-purple-300 font-semibold mb-1">
+                    AI Threat Level: <span x-text="activeModalIncident?.threat"></span>
+                </p>
+                <p class="text-slate-300" x-text="activeModalIncident?.summary"></p>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-navy-700/60">
+                <button type="button"
+                        @click="activeModalIncident = null"
+                        class="bg-navy-700 hover:bg-slate-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

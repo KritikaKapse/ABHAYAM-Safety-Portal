@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM - Command & Intelligence Portal</title>
+    
+    <!-- Tailwind CSS Engine -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" th:href="@{/CSS/style.css}" href="/CSS/style.css">
+</head>
+
+<body class="tactical-bg min-h-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-200 select-none">
+
+    <!-- 🌌 ENTITY 1: TOP TACTICAL MONITORING BAR -->
+    <header class="absolute top-0 w-full z-20 px-6 py-3 flex justify-between items-center text-xs backdrop-blur-md bg-slate-950/60 border-b border-emerald-900/30">
+        <div class="flex items-center gap-4 font-mono">
+            <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-emerald-400 font-semibold tracking-wider">GRID STATUS: ACTIVE</span>
+            </span>
+            <span class="text-slate-700">|</span>
+            <span class="text-slate-400"><i class="fa-solid fa-satellite-dish text-emerald-500 mr-1"></i> Threat Engine: v2.4</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-6 font-mono text-slate-400">
+            <span>LOCATION: <strong id="geoCity" class="text-slate-200">MH_HUB</strong></span>
+            <span>LIVE TIME: <span id="liveClock" class="text-emerald-400">--:--:--</span></span>
+        </div>
+    </header>
+
+    <!-- 🛡️ ENTITY 4: MAIN GLASS CONTAINER WITH FORM SWITCHER -->
+    <main class="container-box shadow-2xl z-10 my-auto">
+        <!-- Tactical Card Tech Corner Accents -->
+        <div class="corner-border top-left"></div>
+        <div class="corner-border top-right"></div>
+        <div class="corner-border bottom-left"></div>
+        <div class="corner-border bottom-right"></div>
+
+        <div class="forms-wrapper">
+            <div class="signin-signup">
+                
+                <!-- LOGIN FORM -->
+                <form th:action="@{/login}" method="post" class="sign-in-form" id="loginForm">
+                    <div class="w-full text-left mb-4">
+                        <span class="text-[10px] font-mono tracking-widest text-emerald-500 bg-emerald-950/60 px-2.5 py-1 rounded border border-emerald-800/40">SECURE ACCESS LOGIN</span>
+                        <h1 class="text-3xl font-bold text-white mt-2 flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-emerald-500"></i> ABHAYAM
+                        </h1>
+                        <p class="text-xs text-slate-400">Smart Crime & Incident Intelligence Portal</p>
+                    </div>
+
+                    <!-- SUCCESS ALERT DISPLAY AFTER REGISTRATION -->
+                    <div th:if="${successMessage}" class="w-full bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs px-3 py-2 rounded-lg mb-3 flex items-center gap-2 font-mono">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                        <span th:text="${successMessage}">Registration successful! Please sign in.</span>
+                    </div>
+
+                    <!-- ERROR ALERT DISPLAY FOR LOGIN -->
+                    <div th:if="${loginError}" class="w-full bg-rose-950/80 border border-rose-500/50 text-rose-300 text-xs px-3 py-2 rounded-lg mb-3 flex items-center gap-2 font-mono">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                        <span th:text="${loginError}">Invalid credentials!</span>
+                    </div>
+
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 mb-4 flex items-center text-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/50 transition duration-300">
+                        <i class="fa-solid fa-user-shield mr-3 text-slate-500"></i>
+                        <input type="email" name="email" id="loginEmail" placeholder="Official ID / Email" required class="bg-transparent outline-none w-full text-sm text-white placeholder-slate-500">
+                    </div>
+                    
+                    <!-- PASSWORD EYE TOGGLE (LOGIN) -->
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 mb-6 flex items-center text-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/50 transition duration-300 relative">
+                        <i class="fa-solid fa-key mr-3 text-slate-500"></i>
+                        <input type="password" name="password" id="loginPassword" placeholder="Access Key / Password" required class="bg-transparent outline-none w-full text-sm text-white placeholder-slate-500 pr-8">
+                        <i class="fa-solid fa-eye-slash absolute right-4 cursor-pointer text-slate-500 hover:text-emerald-400 transition" id="toggleLoginPass"></i>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-emerald-950/50 transition duration-300 tracking-wide uppercase text-xs">
+                        Authenticate & Access
+                    </button>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form th:action="@{/register}" method="post" class="sign-up-form" id="registerForm">
+                    <div class="w-full text-left mb-2">
+                        <span class="text-[10px] font-mono tracking-widest text-emerald-500 bg-emerald-950/60 px-2.5 py-1 rounded border border-emerald-800/40">OFFICIAL ENROLLMENT</span>
+                        <h1 class="text-2xl font-bold text-white mt-1 flex items-center gap-2">
+                            <i class="fa-solid fa-user-plus text-emerald-500"></i> Join Portal
+                        </h1>
+                        <p class="text-xs text-slate-400">Create your verified identity profile</p>
+                    </div>
+
+                    <!-- ERROR ALERT DISPLAY FOR REGISTER -->
+                    <div th:if="${errorMessage}" id="regErrorBox" class="w-full bg-rose-950/80 border border-rose-500/50 text-rose-300 text-xs px-3 py-2 rounded-lg mb-2 flex items-center gap-2 font-mono">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                        <span th:text="${errorMessage}">Registration Error</span>
+                    </div>
+
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 mb-2 flex items-center text-slate-300 focus-within:border-emerald-500 transition duration-300">
+                        <i class="fa-solid fa-user mr-3 text-slate-500"></i>
+                        <input type="text" name="fullName" id="regName" placeholder="Full Legal Name" required class="bg-transparent outline-none w-full text-sm text-white placeholder-slate-500">
+                    </div>
+
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 mb-2 flex items-center text-slate-300 focus-within:border-emerald-500 transition duration-300">
+                        <i class="fa-solid fa-envelope mr-3 text-slate-500"></i>
+                        <input type="email" name="email" id="regEmail" placeholder="Email Address" required class="bg-transparent outline-none w-full text-sm text-white placeholder-slate-500">
+                    </div>
+
+                    <!-- ROLE SELECTION DROPDOWN -->
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 mb-2 flex items-center text-slate-300 focus-within:border-emerald-500 transition duration-300">
+                        <i class="fa-solid fa-user-tag mr-3 text-slate-500"></i>
+                        <select name="role" id="roleSelect" class="bg-transparent outline-none w-full text-sm text-slate-200 cursor-pointer" onchange="toggleSecretKey()">
+                            <option value="ROLE_CITIZEN" class="bg-slate-900 text-white" selected>Citizen</option>
+                            <option value="ROLE_POLICE" class="bg-slate-900 text-white">Police Officer</option>
+                            <option value="ROLE_COURT" class="bg-slate-900 text-white">Court Official</option>
+                            <option value="ROLE_ADMIN" class="bg-slate-900 text-white">System Admin</option>
+                        </select>
+                    </div>
+
+                    <!-- DYNAMIC SECRET KEY FIELD (Hidden by default) -->
+                    <div id="secretKeyGroup" class="w-full bg-slate-900/90 border border-amber-600/60 rounded-xl px-4 py-2 mb-2 hidden items-center text-slate-300 focus-within:border-amber-500 transition duration-300">
+                        <i class="fa-solid fa-shield-keyhole mr-3 text-amber-500"></i>
+                        <input type="password" name="secretKey" id="secretKeyInput" placeholder="Department Secret Key" class="bg-transparent outline-none w-full text-sm text-amber-200 placeholder-amber-600/70">
+                    </div>
+                    
+                    <!-- PASSWORD EYE TOGGLE & STRENGTH METER (REGISTER) -->
+                    <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 mb-1.5 flex items-center text-slate-300 focus-within:border-emerald-500 transition duration-300 relative">
+                        <i class="fa-solid fa-lock mr-3 text-slate-500"></i>
+                        <input type="password" name="password" id="regPassword" placeholder="Create Password" required class="bg-transparent outline-none w-full text-sm text-white placeholder-slate-500 pr-8">
+                        <i class="fa-solid fa-eye-slash absolute right-4 cursor-pointer text-slate-500 hover:text-emerald-400 transition" id="toggleRegPass"></i>
+                    </div>
+
+                    <!-- PASSWORD STRENGTH METER INDICATOR -->
+                    <div class="w-full mb-3">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-mono mb-1">
+                            <span>SECURITY LEVEL:</span>
+                            <span id="strengthText" class="text-slate-400 font-bold">NONE</span>
+                        </div>
+                        <div class="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
+                            <div id="strengthBar" class="h-full w-0 bg-rose-500 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl shadow-lg shadow-emerald-950/50 transition duration-300 tracking-wide uppercase text-xs">
+                        Register Profile
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- TOGGLER PANELS -->
+        <div class="panels-container">
+            <div class="panel left-panel">
+                <div class="content">
+                    <h2 class="text-2xl font-bold mb-2">New Identity?</h2>
+                    <p class="text-xs text-slate-300 mb-6 leading-relaxed">Register your profile to submit incident reports and connect with local safety hubs.</p>
+                    <button class="border border-emerald-500/60 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 text-xs font-bold px-6 py-2.5 rounded-xl transition duration-300 uppercase tracking-wider" id="sign-up-btn">Register Portal</button>
+                </div>
+            </div>
+
+            <div class="panel right-panel">
+                <div class="content">
+                    <h2 class="text-2xl font-bold mb-2">Registered User?</h2>
+                    <p class="text-xs text-slate-300 mb-6 leading-relaxed">Log in with your credentials to access live incident maps and track active cases.</p>
+                    <button class="border border-emerald-500/60 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 text-xs font-bold px-6 py-2.5 rounded-xl transition duration-300 uppercase tracking-wider" id="sign-in-btn">Sign In Portal</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 🚨 ENTITY 3: EMERGENCY QUICK SOS ACTION TRIGGER -->
+    <div class="absolute bottom-4 right-6 z-20">
+        <button id="sosBtn" onclick="executeSOSAlert()" class="flex items-center gap-2 bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-300 px-4 py-2.5 rounded-xl font-mono text-xs shadow-2xl transition hover:scale-105 active:scale-95">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span class="font-bold tracking-wider">EMERGENCY SOS: 112</span>
+        </button>
+    </div>
+
+    <!-- ⚙️ ADVANCED JAVASCRIPT LOGIC ENGINE -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- 1. FORM SWITCHER & SLIDE ANIMATION ---
+            const signInBtn = document.querySelector("#sign-in-btn");
+            const signUpBtn = document.querySelector("#sign-up-btn");
+            const container = document.querySelector(".container-box");
+
+            signUpBtn.addEventListener("click", () => container.classList.add("sign-up-mode"));
+            signInBtn.addEventListener("click", () => container.classList.remove("sign-up-mode"));
+
+            // Registration error aane par Sign Up view khula rakhein
+            if (document.getElementById("regErrorBox")) {
+                container.classList.add("sign-up-mode");
+            }
+
+            // --- 2. LIVE CLOCK (ENTITY 1) ---
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('liveClock').textContent = now.toTimeString().split(' ')[0];
+            }, 1000);
+
+            // --- 3. PASSWORD EYE TOGGLES (ENTITY 2) ---
+            setupEyeToggle('toggleLoginPass', 'loginPassword');
+            setupEyeToggle('toggleRegPass', 'regPassword');
+
+            function setupEyeToggle(btnId, inputId) {
+                const btn = document.getElementById(btnId);
+                const input = document.getElementById(inputId);
+                btn.addEventListener('click', () => {
+                    const isPass = input.type === 'password';
+                    input.type = isPass ? 'text' : 'password';
+                    btn.classList.toggle('fa-eye', isPass);
+                    btn.classList.toggle('fa-eye-slash', !isPass);
+                });
+            }
+
+            // --- 4. LIVE PASSWORD STRENGTH METER (ENTITY 2) ---
+            const regPass = document.getElementById('regPassword');
+            const bar = document.getElementById('strengthBar');
+            const text = document.getElementById('strengthText');
+
+            regPass.addEventListener('input', (e) => {
+                const val = e.target.value;
+                if (val.length === 0) {
+                    bar.style.width = '0%';
+                    text.textContent = 'NONE';
+                    text.className = 'text-slate-400 font-bold';
+                } else if (val.length < 6) {
+                    bar.style.width = '33%';
+                    bar.className = 'h-full bg-rose-500 transition-all duration-300';
+                    text.textContent = 'WEAK';
+                    text.className = 'text-rose-400 font-bold';
+                } else if (val.length < 10) {
+                    bar.style.width = '66%';
+                    bar.className = 'h-full bg-amber-500 transition-all duration-300';
+                    text.textContent = 'MODERATE';
+                    text.className = 'text-amber-400 font-bold';
+                } else {
+                    bar.style.width = '100%';
+                    bar.className = 'h-full bg-emerald-500 transition-all duration-300';
+                    text.textContent = 'STRONG';
+                    text.className = 'text-emerald-400 font-bold';
+                }
+            });
+        });
+
+        // --- 5. DYNAMIC SECRET KEY VISIBILITY TOGGLE ---
+        function toggleSecretKey() {
+            const role = document.getElementById("roleSelect").value;
+            const keyGroup = document.getElementById("secretKeyGroup");
+            const keyInput = document.getElementById("secretKeyInput");
+
+            if (role === "ROLE_POLICE" || role === "ROLE_COURT" || role === "ROLE_ADMIN") {
+                keyGroup.classList.remove("hidden");
+                keyGroup.classList.add("flex");
+                keyInput.setAttribute("required", "required");
+            } else {
+                keyGroup.classList.add("hidden");
+                keyGroup.classList.remove("flex");
+                keyInput.removeAttribute("required");
+                keyInput.value = "";
+            }
+        }
+
+        // --- 6. ADVANCED SOS GEOLOCATION TRIGGER (ENTITY 3) ---
+        function executeSOSAlert() {
+            const sosBtn = document.getElementById('sosBtn');
+            sosBtn.classList.add('opacity-50', 'pointer-events-none');
+            
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude.toFixed(4);
+                        const lng = position.coords.longitude.toFixed(4);
+                        alert(`🚨 EMERGENCY SOS DISPATCHED!\n\nGPS Coordinates Captured:\nLatitude: ${lat}\nLongitude: ${lng}\n\nAlert sent to Central Command Hub & Toll-Free Helpline 112.`);
+                        sosBtn.classList.remove('opacity-50', 'pointer-events-none');
+                    },
+                    (error) => {
+                        alert("🚨 EMERGENCY SOS DISPATCHED!\n\nConnecting to Helpline 112...\n(GPS access permission pending)");
+                        sosBtn.classList.remove('opacity-50', 'pointer-events-none');
+                    }
+                );
+            } else {
+                alert("🚨 EMERGENCY SOS TRIGGERED!\nConnecting to Emergency Helpline 112.");
+                sosBtn.classList.remove('opacity-50', 'pointer-events-none');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | AI Citizen Safety &amp; Intelligence Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --border-color: #334155;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #a855f7;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background-color: var(--card-bg);
+            min-height: 100vh;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .nav-link {
+            color: #94a3b8;
+            padding: 12px 20px;
+            font-weight: 500;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: #ffffff;
+            background-color: #334155;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-custom {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .card-custom:hover {
+            border-color: #475569;
+            transform: translateY(-2px);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sos-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            border: none;
+            color: white;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .table-dark-custom {
+            background-color: var(--card-bg);
+            color: #f8fafc;
+        }
+
+        .table-dark-custom th {
+            background-color: #0f172a;
+            border-color: var(--border-color);
+            color: #94a3b8;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table-dark-custom td {
+            border-color: var(--border-color);
+        }
+
+        .tab-section {
+            display: none;
+        }
+        .tab-section.active {
+            display: block;
+        }
+
+        .ai-glow-badge {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            color: #ffffff;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+        }
+
+        .timeline-step {
+            border-left: 2px solid #334155;
+            padding-left: 16px;
+            margin-left: 8px;
+            position: relative;
+        }
+        .timeline-step.done {
+            border-left-color: #22c55e;
+        }
+        .timeline-step.active-step {
+            border-left-color: #06b6d4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- Navigation Sidebar -->
+        <nav class="col-md-3 col-lg-2 sidebar p-3">
+            <div class="d-flex align-items-center mb-4 px-2">
+                <i class="fa-solid fa-shield-halved fa-2x text-danger me-2"></i>
+                <h4 class="m-0 fw-bold text-light">ABHAYAM</h4>
+            </div>
+
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" onclick="switchTab('analyticsTab', this)">
+                        <i class="fa-solid fa-chart-line me-2"></i> Analytics Hub
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="switchTab('fileComplaintTab', this)">
+                        <i class="fa-solid fa-file-pen me-2"></i> File Complaint <span class="ai-glow-badge ms-1">AI</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="switchTab('myReportsTab', this)">
+                        <i class="fa-solid fa-clock-rotate-left me-2"></i> My Reports
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="switchTab('publicCasesTab', this)">
+                        <i class="fa-solid fa-scale-balanced me-2"></i> Public &amp; Court <span class="ai-glow-badge ms-1">LIVE</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="switchTab('safeZonesTab', this)">
+                        <i class="fa-solid fa-map-location-dot me-2"></i> Safe Zones Map <span class="ai-glow-badge ms-1">AI</span>
+                    </a>
+                </li>
+                <li class="nav-item mt-4">
+                    <a class="nav-link text-danger" th:href="@{/logout}">
+                        <i class="fa-solid fa-right-from-bracket me-2"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Workspace -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+            <!-- Global Flash Messages -->
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show bg-success bg-opacity-25 text-success border-success" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i> <span th:text="${successMessage}">Operation completed.</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show bg-danger bg-opacity-25 text-danger border-danger" role="alert">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i> <span th:text="${errorMessage}">An error occurred.</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Header Section -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom border-secondary">
+                <div>
+                    <h2 class="h3 fw-bold mb-1">Welcome, <span class="text-danger" th:text="${user != null ? user.fullName : 'Citizen'}">Citizen</span>!</h2>
+                    <p class="text-secondary mb-0">Public Crime Intelligence &amp; AI-Assisted Incident Portal</p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a th:href="@{/public/cases}" class="btn btn-outline-warning px-3 py-2 rounded-pill small fw-semibold">
+                        <i class="fa-solid fa-bullhorn me-1"></i> Common Public Cases Page
+                    </a>
+                    <button type="button" class="btn sos-btn px-4 py-3 rounded-pill fs-6" onclick="triggerSOS()">
+                        <i class="fa-solid fa-bell me-2"></i> TRIGGER EMERGENCY SOS
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: ANALYTICS HUB -->
+            <div id="analyticsTab" class="tab-section active">
+
+                <!-- Metrics Grid -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card-custom p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-secondary small fw-semibold">ACTIVE / PENDING</span>
+                                <h3 class="fw-bold m-0 mt-1" id="activeCountVal" th:text="${activeCount != null ? activeCount : 0}">0</h3>
+                            </div>
+                            <div class="stat-icon bg-primary bg-opacity-25 text-primary">
+                                <i class="fa-solid fa-folder-open fa-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card-custom p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-secondary small fw-semibold">RESOLVED CASES</span>
+                                <h3 class="fw-bold text-success m-0 mt-1" id="resolvedCountVal" th:text="${resolvedCount != null ? resolvedCount : 0}">0</h3>
+                            </div>
+                            <div class="stat-icon bg-success bg-opacity-25 text-success">
+                                <i class="fa-solid fa-circle-check fa-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card-custom p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-secondary small fw-semibold">UNDER INVESTIGATION</span>
+                                <h3 class="fw-bold text-warning m-0 mt-1" id="investigationCountVal" th:text="${investigationCount != null ? investigationCount : 0}">0</h3>
+                            </div>
+                            <div class="stat-icon bg-warning bg-opacity-25 text-warning">
+                                <i class="fa-solid fa-hourglass-half fa-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card-custom p-3 d-flex align-items-center justify-content-between border-info">
+                            <div>
+                                <span class="text-secondary small fw-semibold">RESOLUTION RATIO <span class="ai-glow-badge">LIVE</span></span>
+                                <h3 class="fw-bold text-info m-0 mt-1" id="resolutionRatioText">0% <small class="fs-6 text-secondary" id="resolutionRatioSub">(0 / 0)</small></h3>
+                            </div>
+                            <div class="stat-icon bg-info bg-opacity-25 text-info">
+                                <i class="fa-solid fa-scale-balanced fa-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transparency Ratio Summary Bar -->
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <h5 class="fw-bold m-0"><i class="fa-solid fa-shield-check text-success me-2"></i> Case Clearance &amp; Accountability Ratio</h5>
+                            <small class="text-secondary">Public ratio of resolved cases against pending and active investigation cases (confidential police-court notes excluded)</small>
+                        </div>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2" id="clearanceBadge">
+                            Clearance Rate: 0%
+                        </span>
+                    </div>
+                    <div class="progress bg-dark" style="height: 12px; border-radius: 999px;">
+                        <div id="resolvedProgressBar" class="progress-bar bg-success" role="progressbar" style="width: 0%;"></div>
+                        <div id="investigationProgressBar" class="progress-bar bg-info" role="progressbar" style="width: 0%;"></div>
+                        <div id="pendingProgressBar" class="progress-bar bg-warning" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-4 mt-2 small text-secondary">
+                        <span><i class="fa-solid fa-circle text-success me-1"></i> Resolved / Action Taken</span>
+                        <span><i class="fa-solid fa-circle text-info me-1"></i> Under Investigation</span>
+                        <span><i class="fa-solid fa-circle text-warning me-1"></i> Pending Review</span>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8">
+                        <div class="card-custom p-4 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold m-0"><i class="fa-solid fa-chart-line text-danger me-2"></i> Crime Trend Analysis (2021 - 2026)</h5>
+                                <span class="badge bg-secondary">Updated Live</span>
+                            </div>
+                            <div style="position: relative; height:280px;">
+                                <canvas id="crimeTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card-custom p-4 h-100">
+                            <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-warning me-2"></i> Case Clearance Status</h5>
+                            <div style="position: relative; height:240px;" class="d-flex align-items-center justify-content-center">
+                                <canvas id="resolutionRatioChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Anonymized Viral Public Case Outcome List -->
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold m-0"><i class="fa-solid fa-gavel text-warning me-2"></i> Viral Public Case Outcomes &amp; Resolution Log (Anonymized)</h5>
+                            <small class="text-secondary">Shows viral/high-alert public cases with protected identity and public outcome</small>
+                        </div>
+                        <span class="badge bg-dark border border-secondary text-info">Public Accountability View</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Token</th>
+                                    <th>Masked ID</th>
+                                    <th>Category</th>
+                                    <th>Area / Zone</th>
+                                    <th>Public Outcome</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(incidents)}">
+                                    <td colspan="6" class="text-center text-secondary py-3">No viral case records available for display.</td>
+                                </tr>
+                                <tr th:each="inc : ${incidents}"
+                                    th:if="${inc.sosAlert or inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}">
+                                    <td class="fw-bold text-info" th:text="'#ABH-' + ${inc.id}">#ABH-101</td>
+                                    <td>
+                                        <span class="badge bg-dark border border-secondary text-light" th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-101</span>
+                                    </td>
+                                    <td th:text="${inc.category}">CATEGORY</td>
+                                    <td>
+                                        <span th:if="${inc.location != null and !#strings.isEmpty(#strings.trim(inc.location)) and !#strings.startsWith(inc.location, 'Location unavailable')}"
+                                              th:text="${inc.location}">Area / Zone</span>
+                                        <span th:if="${inc.location == null or #strings.isEmpty(#strings.trim(inc.location)) or #strings.startsWith(inc.location, 'Location unavailable')}"
+                                              class="text-secondary">Zone Not Disclosed / GPS Pending</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${inc.status == 'RESOLVED'}" class="text-success fw-semibold">
+                                            <i class="fa-solid fa-check-circle me-1"></i> Case Resolved / Action Taken
+                                        </span>
+                                        <span th:if="${inc.status == 'UNDER_INVESTIGATION'}" class="text-info fw-semibold">
+                                            <i class="fa-solid fa-magnifying-glass me-1"></i> Active Investigation in Progress
+                                        </span>
+                                        <span th:if="${inc.status != 'RESOLVED' and inc.status != 'UNDER_INVESTIGATION'}" class="text-warning fw-semibold">
+                                            <i class="fa-solid fa-clock me-1"></i> Queued for Action / Review
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${inc.status == 'RESOLVED'}" class="badge bg-success">RESOLVED</span>
+                                        <span th:if="${inc.status == 'UNDER_INVESTIGATION'}" class="badge bg-info text-dark">UNDER_INVESTIGATION</span>
+                                        <span th:if="${inc.status != 'RESOLVED' and inc.status != 'UNDER_INVESTIGATION'}"
+                                              class="badge bg-warning text-dark" th:text="${inc.status != null ? inc.status : 'PENDING'}">PENDING</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Advisories Table -->
+                <div class="card-custom p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-shield-cat text-info me-2"></i> Recent Public Safety Advisories</h5>
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Advisory ID</th>
+                                    <th>Category</th>
+                                    <th>Title / Description</th>
+                                    <th>Issued Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>#ADV-2026-09</td>
+                                    <td><span class="badge bg-danger">High Priority</span></td>
+                                    <td>Cybersecurity Alert: Phishing Link Scams Targeting Banking Users</td>
+                                    <td>July 18, 2026</td>
+                                    <td><span class="text-success fw-bold">Active</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#ADV-2026-08</td>
+                                    <td><span class="badge bg-warning text-dark">Traffic Patrol</span></td>
+                                    <td>Special Monsoon Safety Checks &amp; Night Patrol Drive Active</td>
+                                    <td>July 10, 2026</td>
+                                    <td><span class="text-success fw-bold">Ongoing</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: FILE COMPLAINT (AI DRAFTER + EVIDENCE UPLOAD & LIVE RECORDER + REVIEW) -->
+            <div id="fileComplaintTab" class="tab-section">
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom border-secondary pb-3">
+                        <div>
+                            <h4 class="fw-bold m-0"><i class="fa-solid fa-file-pen text-warning me-2"></i> Smart Incident Registration Portal</h4>
+                            <p class="text-secondary small mb-0">Write details, attach or record photo/video/audio evidence, generate an AI draft, and review before submit.</p>
+                        </div>
+                        <span class="ai-glow-badge px-3 py-2"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI Complaint Drafter Active</span>
+                    </div>
+
+                    <form id="officialComplaintForm" th:action="@{/citizen/report}" method="post" enctype="multipart/form-data" onsubmit="prepareComplaintSubmission()">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary fw-semibold">Incident Category</label>
+                                <select class="form-select bg-dark text-light border-secondary" id="incidentType" name="category" required>
+                                    <option value="" disabled selected>Select Incident Category</option>
+                                    <option value="CYBER_CRIME">Cybercrime / Online Financial Fraud</option>
+                                    <option value="HARASSMENT">Harassment / Stalking</option>
+                                    <option value="THEFT">Theft / Housebreaking</option>
+                                    <option value="PHYSICAL_ASSAULT">Physical Assault / Threat</option>
+                                    <option value="OTHER">Other Emergency</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label class="form-label text-secondary fw-semibold">Incident Location / Landmark</label>
+                                    <button type="button" class="btn btn-link btn-sm text-info p-0 text-decoration-none" onclick="fillComplaintGps()">
+                                        <i class="fa-solid fa-location-crosshairs me-1"></i> Use Current GPS
+                                    </button>
+                                </div>
+                                <input type="text" id="complaintLocation" name="location" class="form-control bg-dark text-light border-secondary" placeholder="e.g. Swargate Station, Pune" required>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                    <label class="form-label text-secondary fw-semibold m-0">Describe What Happened (Rough Notes or Full Statement)</label>
+                                    <small class="text-secondary" id="descCharCount">0 characters</small>
+                                </div>
+                                <textarea name="description" class="form-control bg-dark text-light border-secondary" id="complaintDesc" rows="5"
+                                          placeholder="Write in simple words... (e.g. Someone sent a fake UPI link on WhatsApp and Rs 4,500 got deducted from my account around 8:30 PM)"
+                                          oninput="updateDescCounter()" required></textarea>
+                            </div>
+
+                            <!-- Photo / Video / Audio Evidence Upload & Live Recording -->
+                            <div class="col-md-12">
+                                <div class="p-3 rounded bg-dark border border-secondary">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <div>
+                                            <label for="evidenceFileInput" class="form-label text-light fw-semibold m-0">
+                                                <i class="fa-solid fa-photo-film text-info me-1"></i> Evidence Attachment (Image, Video, or Audio)
+                                            </label>
+                                            <div class="small text-secondary">Upload from device or record live photo/video/audio directly in browser (Max 25 MB).</div>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearEvidenceAttachment()">
+                                            <i class="fa-solid fa-trash me-1"></i> Clear Media
+                                        </button>
+                                    </div>
+
+                                    <input type="file" id="evidenceFileInput" name="evidenceFile"
+                                           accept="image/*,video/*,audio/*"
+                                           class="form-control form-control-sm bg-secondary bg-opacity-10 text-light border-secondary mb-3"
+                                           onchange="handleEvidenceFileChange()">
+
+                                    <div class="d-flex flex-wrap gap-2 mb-2">
+                                        <button type="button" id="startCameraBtn" class="btn btn-outline-info btn-sm" onclick="startCameraPreview()">
+                                            <i class="fa-solid fa-video me-1"></i> Start Camera
+                                        </button>
+                                        <button type="button" id="snapPhotoBtn" class="btn btn-outline-success btn-sm d-none" onclick="snapPhotoFromCamera()">
+                                            <i class="fa-solid fa-camera me-1"></i> Snap Photo
+                                        </button>
+                                        <button type="button" id="recordVideoBtn" class="btn btn-outline-warning btn-sm d-none" onclick="toggleVideoRecording()">
+                                            <i class="fa-solid fa-record-vinyl me-1"></i> Record Video
+                                        </button>
+                                        <button type="button" id="stopCameraBtn" class="btn btn-outline-secondary btn-sm d-none" onclick="stopCameraStream()">
+                                            <i class="fa-solid fa-video-slash me-1"></i> Stop Camera
+                                        </button>
+                                        <button type="button" id="recordAudioBtn" class="btn btn-outline-danger btn-sm" onclick="toggleAudioRecording()">
+                                            <i class="fa-solid fa-microphone me-1"></i> Record Audio Note
+                                        </button>
+                                    </div>
+
+                                    <div id="recorderStatus" class="small text-info mb-2"></div>
+
+                                    <div id="cameraLiveContainer" class="d-none mb-2">
+                                        <video id="cameraLiveVideo" autoplay playsinline muted class="rounded border border-info bg-black" style="max-height: 220px; width: 100%; max-width: 360px;"></video>
+                                    </div>
+
+                                    <div id="evidencePreviewContainer" class="mt-2"></div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="anonymousCheck" name="anonymous" value="true">
+                                    <label class="form-check-label text-light small" for="anonymousCheck">
+                                        <strong>Report Anonymously (Mask My Identity)</strong> — Hide my name and email from standard police/court tables
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- AI Drafter & Legal Guidance Toolbar -->
+                            <div class="col-md-12">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-outline-warning btn-sm" onclick="draftComplaintWithAI()">
+                                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Draft Formal Complaint with AI
+                                    </button>
+                                    <button type="button" class="btn btn-outline-info btn-sm" onclick="runAILegalAnalysis()">
+                                        <i class="fa-solid fa-robot me-1"></i> Suggest Legal IPC / BNS Sections
+                                    </button>
+                                </div>
+
+                                <!-- AI Structured Draft Box -->
+                                <div id="aiDraftBox" class="p-3 mt-3 rounded bg-dark border border-warning d-none">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <div class="text-warning">
+                                            <i class="fa-solid fa-file-signature me-2"></i>
+                                            <strong>AI-Guided Formal Complaint Draft</strong>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-warning fw-bold" onclick="applyAIDraftToForm()">
+                                            <i class="fa-solid fa-check me-1"></i> Use This Draft in Description
+                                        </button>
+                                    </div>
+                                    <textarea id="aiDraftPreviewText" class="form-control bg-secondary bg-opacity-10 text-light border-secondary small" rows="6"></textarea>
+                                    <div class="small text-secondary mt-2" id="aiDraftChecklist"></div>
+                                </div>
+
+                                <!-- AI Legal Guidance Box -->
+                                <div id="aiAnalysisBox" class="p-3 mt-3 rounded bg-dark border border-info d-none">
+                                    <div class="d-flex align-items-center text-info mb-2">
+                                        <i class="fa-solid fa-brain me-2" id="aiIcon"></i>
+                                        <strong id="aiTitle">ABHAYAM AI Legal Engine Analysis</strong>
+                                    </div>
+                                    <p class="mb-1 text-light small" id="aiDescription">Analyzing natural language patterns...</p>
+                                    <div id="aiBadges" class="mt-2"></div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12 text-end mt-4 border-top border-secondary pt-3">
+                                <button type="reset" class="btn btn-secondary me-2" onclick="resetComplaintAssistBoxes()">Clear Form</button>
+                                <button type="button" class="btn btn-warning px-4 fw-bold" onclick="openReviewModal()">
+                                    <i class="fa-solid fa-eye me-1"></i> Review Before Submit
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB 3: MY REPORTS -->
+            <div id="myReportsTab" class="tab-section">
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="fw-bold m-0"><i class="fa-solid fa-clock-rotate-left text-info me-2"></i> Registered Complaints &amp; Real-Time Track</h4>
+                        <span class="badge bg-primary" th:text="${incidents != null ? incidents.size() + ' Active Case(s)' : '0 Cases'}">0 Active Case(s)</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Report Token</th>
+                                    <th>Category</th>
+                                    <th>Location</th>
+                                    <th>Mode</th>
+                                    <th>Filing Date</th>
+                                    <th>AI Threat</th>
+                                    <th>AI Safety Guidance</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(incidents)}">
+                                    <td colspan="9" class="text-center text-secondary py-4">No complaints registered yet.</td>
+                                </tr>
+                                <tr th:each="incident : ${incidents}"
+                                    th:attr="data-id=${incident.id},
+                                             data-token='#ABH-' + ${incident.id},
+                                             data-category=${incident.category},
+                                             data-location=${incident.location},
+                                             data-status=${incident.status != null ? incident.status.toString() : 'PENDING'},
+                                             data-threat=${incident.aiThreatLevel != null ? incident.aiThreatLevel : 'LOW'},
+                                             data-summary=${incident.aiAnalysisSummary != null ? incident.aiAnalysisSummary : 'Pending AI safety evaluation.'},
+                                             data-sos=${incident.sosAlert},
+                                             data-anonymous=${incident.anonymous},
+                                             data-date=${incident.createdAt != null ? #temporals.format(incident.createdAt, 'dd MMM yyyy, HH:mm') : 'N/A'}">
+                                    <td class="fw-bold text-danger" th:text="'#ABH-' + ${incident.id}">#ABH-101</td>
+                                    <td th:text="${incident.category}">Category</td>
+                                    <td th:text="${incident.location}">Location</td>
+                                    <td>
+                                        <span th:if="${incident.sosAlert}" class="badge bg-danger me-1">SOS</span>
+                                        <span th:if="${incident.anonymous}" class="badge bg-secondary">ANON</span>
+                                        <span th:if="${!incident.sosAlert and !incident.anonymous}" class="badge bg-dark border border-secondary text-light">STD</span>
+                                    </td>
+                                    <td th:text="${incident.createdAt != null ? #temporals.format(incident.createdAt, 'dd MMM yyyy, HH:mm') : 'N/A'}">July 18, 2026</td>
+                                    <td>
+                                        <span th:if="${incident.aiThreatLevel == 'HIGH' or incident.aiThreatLevel == 'CRITICAL'}"
+                                              class="badge bg-danger" th:text="${incident.aiThreatLevel}">HIGH</span>
+                                        <span th:if="${incident.aiThreatLevel == 'MEDIUM'}"
+                                              class="badge bg-warning text-dark" th:text="${incident.aiThreatLevel}">MEDIUM</span>
+                                        <span th:if="${incident.aiThreatLevel == null or (incident.aiThreatLevel != 'HIGH' and incident.aiThreatLevel != 'CRITICAL' and incident.aiThreatLevel != 'MEDIUM')}"
+                                              class="badge bg-success" th:text="${incident.aiThreatLevel != null ? incident.aiThreatLevel : 'LOW'}">LOW</span>
+                                    </td>
+                                    <td class="small text-info" style="max-width: 260px;"
+                                        th:text="${incident.aiAnalysisSummary != null ? incident.aiAnalysisSummary : 'Pending AI safety evaluation.'}">
+                                        AI safety guidance
+                                    </td>
+                                    <td>
+                                        <span th:if="${incident.status == 'PENDING'}" class="badge bg-warning text-dark">Pending</span>
+                                        <span th:if="${incident.status == 'UNDER_INVESTIGATION'}" class="badge bg-info text-dark">Under Investigation</span>
+                                        <span th:if="${incident.status == 'RESOLVED'}" class="badge bg-success">Resolved</span>
+                                        <span th:if="${incident.status != 'PENDING' and incident.status != 'UNDER_INVESTIGATION' and incident.status != 'RESOLVED'}"
+                                              class="badge bg-secondary" th:text="${incident.status}">Status</span>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-info" th:onclick="viewTimeline([[${incident.id}]])">Track Progress</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: VIRAL PUBLIC & COURT CASES TRACKER -->
+            <div id="publicCasesTab" class="tab-section">
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom border-secondary pb-3">
+                        <div>
+                            <h4 class="fw-bold m-0">
+                                <i class="fa-solid fa-scale-balanced text-warning me-2"></i> Viral Public &amp; Court Accountability Tracker
+                            </h4>
+                            <p class="text-secondary small mb-0">
+                                Shows viral / high-alert cases, police action, court stage, and whether the case is solved—with masked identities.
+                            </p>
+                        </div>
+
+                        <div class="btn-group btn-group-sm flex-wrap" role="group">
+                            <button type="button" class="btn btn-outline-info active" onclick="filterPublicCases('ALL', this)">All Viral</button>
+                            <button type="button" class="btn btn-outline-danger" onclick="filterPublicCases('VIRAL', this)">SOS / High-Alert</button>
+                            <button type="button" class="btn btn-outline-warning" onclick="filterPublicCases('COURT', this)">In Court / Investigating</button>
+                            <button type="button" class="btn btn-outline-success" onclick="filterPublicCases('SOLVED', this)">Solved</button>
+                        </div>
+                    </div>
+
+                    <!-- Citizen Display Preference Bar: Where to Show Public & Court Cases -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 mb-3 rounded bg-dark border border-info">
+                        <div>
+                            <span class="text-info fw-semibold small">
+                                <i class="fa-solid fa-eye me-1"></i> Display Location Option: Where should this tracker open?
+                            </span>
+                            <div class="text-secondary small">Keep it here in Citizen Dashboard or open the shared common page (/public/cases) for all users.</div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select id="citizenDisplayModeSelect"
+                                    class="form-select form-select-sm bg-secondary bg-opacity-10 text-light border-secondary"
+                                    style="width: auto;"
+                                    onchange="handleCitizenDisplayModeChange(this.value)">
+                                <option value="TAB">Here in Citizen Dashboard (Tab)</option>
+                                <option value="COMMON_PAGE">Open Dedicated Common Page (/public/cases)</option>
+                                <option value="BOTH">Show Here + Common Page Link</option>
+                            </select>
+                            <a th:href="@{/public/cases}" class="btn btn-sm btn-warning fw-semibold">
+                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Common Page
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-secondary bg-dark border-secondary text-light small mb-3">
+                        <i class="fa-solid fa-user-shield text-info me-1"></i>
+                        <strong>Privacy &amp; Dignity Notice:</strong> Personal and victim identities remain masked (<code>ANON-CASE-&lt;id&gt;</code>). Only police action, court stage, and solved status are shown.
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Case Token</th>
+                                    <th>Masked Identity</th>
+                                    <th>Category &amp; Tag</th>
+                                    <th>Area / Zone</th>
+                                    <th>Police Action</th>
+                                    <th>Court Status</th>
+                                    <th>Solved Status</th>
+                                    <th>Latest Public Update</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(incidents)}">
+                                    <td colspan="8" class="text-center text-secondary py-4">No viral public or court case records available yet.</td>
+                                </tr>
+                                <tr th:each="inc : ${incidents}"
+                                    th:if="${inc.sosAlert or inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                                    class="public-case-row"
+                                    th:attr="data-status=${inc.status != null ? inc.status.toString() : 'PENDING'},
+                                             data-threat=${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'},
+                                             data-sos=${inc.sosAlert}">
+                                    <td class="fw-bold text-info text-nowrap" th:text="'#ABH-' + ${inc.id}">#ABH-101</td>
+                                    <td class="text-nowrap">
+                                        <span class="badge bg-dark border border-secondary text-light">
+                                            <i class="fa-solid fa-user-secret text-warning me-1"></i>
+                                            <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-101</span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold" th:text="${inc.category}">CATEGORY</div>
+                                        <span class="badge bg-danger mt-1">VIRAL / HIGH-ALERT</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${inc.location != null and !#strings.isEmpty(#strings.trim(inc.location)) and !#strings.startsWith(inc.location, 'Location unavailable')}"
+                                              th:text="${inc.location}">Area / Zone</span>
+                                        <span th:if="${inc.location == null or #strings.isEmpty(#strings.trim(inc.location)) or #strings.startsWith(inc.location, 'Location unavailable')}"
+                                              class="text-secondary">Zone Not Disclosed / GPS Pending</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${inc.status == 'RESOLVED'}" class="badge bg-success">
+                                            <i class="fa-solid fa-check me-1"></i> Action Completed
+                                        </span>
+                                        <span th:if="${inc.status == 'UNDER_INVESTIGATION'}" class="badge bg-info text-dark">
+                                            <i class="fa-solid fa-magnifying-glass me-1"></i> Investigating
+                                        </span>
+                                        <span th:if="${inc.status != 'RESOLVED' and inc.status != 'UNDER_INVESTIGATION'}" class="badge bg-warning text-dark">
+                                            <i class="fa-solid fa-file-shield me-1"></i> Police Review Pending
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${inc.status == 'RESOLVED'}" class="text-success fw-semibold small">
+                                            <i class="fa-solid fa-gavel me-1"></i> Disposed / Final Order
+                                        </span>
+                                        <span th:if="${inc.status == 'UNDER_INVESTIGATION'}" class="text-info fw-semibold small">
+                                            <i class="fa-solid fa-landmark me-1"></i> Investigation / Pre-Trial
+                                        </span>
+                                        <span th:if="${inc.status != 'RESOLVED' and inc.status != 'UNDER_INVESTIGATION'}" class="text-secondary small">
+                                            Awaiting Court / Police Stage
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <span th:if="${inc.status == 'RESOLVED'}" class="badge bg-success px-2 py-1">SOLVED</span>
+                                        <span th:if="${inc.status != 'RESOLVED'}" class="badge bg-dark border border-warning text-warning px-2 py-1">NOT SOLVED YET</span>
+                                    </td>
+                                    <td class="small text-light" style="max-width: 280px;">
+                                        <div th:if="${inc.status == 'RESOLVED'}" class="text-success fw-semibold">
+                                            Case closed / resolved publicly.
+                                        </div>
+                                        <div th:if="${inc.status == 'UNDER_INVESTIGATION'}" class="text-info fw-semibold">
+                                            Active police &amp; court inquiry in progress.
+                                        </div>
+                                        <div th:if="${inc.status != 'RESOLVED' and inc.status != 'UNDER_INVESTIGATION'}" class="text-warning fw-semibold">
+                                            High-priority alert logged; awaiting response team update.
+                                        </div>
+                                        <div class="text-secondary mt-1"
+                                             th:if="${inc.aiAnalysisSummary != null and !#strings.isEmpty(#strings.trim(inc.aiAnalysisSummary)) and !#strings.startsWith(inc.aiAnalysisSummary, 'Pending')}"
+                                             th:text="${inc.aiAnalysisSummary}"></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: SAFE ZONES MAP (LIVE GPS + NEARBY POLICE & HELPLINE ACTIONS) -->
+            <div id="safeZonesTab" class="tab-section">
+                <div class="card-custom p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h4 class="fw-bold m-0"><i class="fa-solid fa-map-location-dot text-success me-2"></i> AI Safe Route &amp; Geofencing Monitor</h4>
+                            <p class="text-secondary small mb-0">Live GPS risk evaluation, nearby police station directions, and instant 112 emergency call.</p>
+                        </div>
+                        <button type="button" id="scanRiskBtn" class="btn btn-sm btn-outline-success" onclick="calculateAIRisk()">
+                            <i class="fa-solid fa-crosshairs me-1"></i> Scan Current Location Risk
+                        </button>
+                    </div>
+
+                    <div class="bg-dark rounded-3 border border-secondary p-4 p-md-5 text-center position-relative"
+                         style="min-height: 360px; background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);">
+                        <i class="fa-solid fa-shield-cat fa-4x mb-3 text-success" id="mapShieldIcon"></i>
+                        <h5 class="text-light fw-bold" id="mapStatusTitle">AI Predictive Geofence Ready</h5>
+                        <p class="small text-secondary mb-2" id="mapStatusDesc">Click "Scan Current Location Risk" to check live GPS coordinates, active incident risk, and nearest police help.</p>
+                        <p class="small text-info mb-3" id="gpsCoordsText">GPS Status: Awaiting scan</p>
+
+                        <div class="d-flex justify-content-center flex-wrap gap-2" id="safeZoneBadges">
+                            <a id="nearestPoliceLink"
+                               href="https://www.google.com/maps/search/police+station/"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-sm bg-success bg-opacity-25 text-success border border-success p-2 text-decoration-none">
+                                <i class="fa-solid fa-location-dot me-1"></i> <span id="nearestPoliceText">Find Nearest Police Chowki (Open Map)</span>
+                            </a>
+                            <a href="tel:112"
+                               class="btn btn-sm bg-info bg-opacity-25 text-info border border-info p-2 text-decoration-none">
+                                <i class="fa-solid fa-phone-volume me-1"></i> Emergency Helpline — Call 112
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- Review-Before-Submit Complaint Modal -->
+<div class="modal fade" id="reviewComplaintModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-warning">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-warning">
+                    <i class="fa-solid fa-clipboard-check me-2"></i> Review Complaint Before Official Submission
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3 small">
+                    <div class="col-md-4">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary">
+                            <span class="text-secondary d-block">Category</span>
+                            <strong id="revCategory">-</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary">
+                            <span class="text-secondary d-block">Location</span>
+                            <strong id="revLocation">-</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary">
+                            <span class="text-secondary d-block">Identity Mode</span>
+                            <strong id="revMode">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3 p-2 rounded bg-secondary bg-opacity-10 border border-secondary small">
+                    <span class="text-secondary">Attached Evidence:</span>
+                    <strong class="text-info ms-1" id="revEvidenceName">None</strong>
+                </div>
+
+                <label class="form-label small text-info fw-semibold">Final Statement (You can make final edits below before submitting)</label>
+                <textarea id="revDescriptionEditable" class="form-control bg-secondary bg-opacity-10 text-light border-secondary" rows="6"></textarea>
+
+                <div class="alert alert-info bg-info bg-opacity-10 border-info text-info small mt-3 mb-0">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Confirming will save this report into ABHAYAM and run automatic AI threat triage for responding authorities.
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Back &amp; Edit</button>
+                <button type="button" class="btn btn-warning btn-sm fw-bold px-3" onclick="confirmAndSubmitComplaint()">
+                    <i class="fa-solid fa-paper-plane me-1"></i> Confirm &amp; Submit Official Complaint
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Emergency SOS Modal -->
+<div class="modal fade" id="sosModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-danger">
+            <div class="modal-header border-danger">
+                <h5 class="modal-title text-danger fw-bold">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> Emergency SOS Alert
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/citizen/sos}" method="post">
+                <div class="modal-body">
+                    <p class="small text-secondary mb-3">
+                        Triggers an immediate <strong>HIGH</strong>-priority alert. For life-threatening emergencies, also call <strong>112</strong>.
+                    </p>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small text-light m-0">Current Location / Landmark</label>
+                            <button type="button" class="btn btn-link btn-sm text-info p-0 text-decoration-none" onclick="fillSosWithGps()">
+                                <i class="fa-solid fa-location-crosshairs me-1"></i> Use Live GPS
+                            </button>
+                        </div>
+                        <input type="text" name="location" id="sosLocationInput"
+                               class="form-control bg-secondary bg-opacity-25 text-light border-secondary"
+                               placeholder="e.g., Vadgaon Budruk / Near Bus Stop">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-light">Quick Situation Note (Optional)</label>
+                        <input type="text" name="note"
+                               class="form-control bg-secondary bg-opacity-25 text-light border-secondary"
+                               placeholder="e.g., Feeling unsafe / need immediate assistance">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="sosAnonCheck" name="anonymous" value="true" checked>
+                        <label class="form-check-label small text-light" for="sosAnonCheck">
+                            Mask my identity in standard logs (Anonymous mode)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm fw-bold">
+                        <i class="fa-solid fa-bell me-1"></i> Send SOS Alert
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Real Case Progress Timeline Modal -->
+<div class="modal fade" id="timelineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-info">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-info" id="tlTokenTitle">Case Progress Timeline</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <div class="mb-3 p-2 rounded bg-secondary bg-opacity-10 border border-secondary">
+                    <div><strong>Category:</strong> <span id="tlCategory">-</span> | <strong>Location:</strong> <span id="tlLocation">-</span></div>
+                    <div class="mt-1"><strong>Filed On:</strong> <span id="tlDate">-</span> | <strong>Threat:</strong> <span id="tlThreat">LOW</span></div>
+                </div>
+
+                <div class="timeline-step done pb-3" id="stepSubmitted">
+                    <strong class="text-success"><i class="fa-solid fa-check-circle me-1"></i> 1. Incident Logged &amp; AI Triaged</strong>
+                    <p class="text-secondary mb-0 mt-1" id="tlSummary">Recorded in ABHAYAM.</p>
+                </div>
+
+                <div class="timeline-step pb-3" id="stepInvestigation">
+                    <strong class="text-info"><i class="fa-solid fa-magnifying-glass me-1"></i> 2. Police / Authority Review &amp; Investigation</strong>
+                    <p class="text-secondary mb-0 mt-1" id="tlInvestigationNote">Awaiting or in active investigation.</p>
+                </div>
+
+                <div class="timeline-step" id="stepResolved">
+                    <strong class="text-warning"><i class="fa-solid fa-flag-checkered me-1"></i> 3. Case Resolution / Closure</strong>
+                    <p class="text-secondary mb-0 mt-1" id="tlResolvedNote">Pending final resolution.</p>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    let cameraStream = null;
+    let videoRecorder = null;
+    let videoChunks = [];
+    let audioStream = null;
+    let audioRecorder = null;
+    let audioChunks = [];
+
+    function switchTab(tabId, element) {
+        if (tabId !== 'fileComplaintTab') {
+            stopCameraStream();
+        }
+        document.querySelectorAll('.tab-section').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+
+        document.getElementById(tabId).classList.add('active');
+        if (element) {
+            element.classList.add('active');
+        }
+    }
+
+    function triggerSOS() {
+        const modalEl = document.getElementById('sosModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+
+    function updateDescCounter() {
+        const descEl = document.getElementById('complaintDesc');
+        const counterEl = document.getElementById('descCharCount');
+        if (descEl && counterEl) {
+            counterEl.textContent = `${descEl.value.length} characters`;
+        }
+    }
+
+    function fillGpsIntoInput(inputId) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        if (!navigator.geolocation) {
+            input.value = 'GPS not supported in this browser';
+            return;
+        }
+
+        const oldPlaceholder = input.placeholder;
+        input.value = '';
+        input.placeholder = 'Fetching live GPS...';
+
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                const lat = pos.coords.latitude.toFixed(5);
+                const lon = pos.coords.longitude.toFixed(5);
+                input.value = `GPS (${lat}, ${lon})`;
+                input.placeholder = oldPlaceholder;
+            },
+            err => {
+                input.placeholder = oldPlaceholder;
+                input.value = `Location unavailable (${err.message || 'Permission denied'})`;
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+    }
+
+    function fillSosWithGps() {
+        fillGpsIntoInput('sosLocationInput');
+    }
+
+    function fillComplaintGps() {
+        fillGpsIntoInput('complaintLocation');
+    }
+
+    function attachGeneratedFile(file) {
+        const input = document.getElementById('evidenceFileInput');
+        if (!input || !file) return;
+
+        try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            renderEvidencePreview(file);
+        } catch (e) {
+            document.getElementById('recorderStatus').textContent = 'Could not attach captured media automatically in this browser.';
+        }
+    }
+
+    function handleEvidenceFileChange() {
+        const input = document.getElementById('evidenceFileInput');
+        const file = input && input.files && input.files[0] ? input.files[0] : null;
+        renderEvidencePreview(file);
+    }
+
+    function renderEvidencePreview(file) {
+        const container = document.getElementById('evidencePreviewContainer');
+        if (!container) return;
+
+        if (!file) {
+            container.innerHTML = '';
+            return;
+        }
+
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        const url = URL.createObjectURL(file);
+        let mediaHtml = '';
+
+        if (file.type.startsWith('image/')) {
+            mediaHtml = `<img src="${url}" alt="Evidence preview" class="img-fluid rounded border border-secondary mt-2" style="max-height: 200px;">`;
+        } else if (file.type.startsWith('video/')) {
+            mediaHtml = `<video src="${url}" controls class="rounded border border-secondary mt-2" style="max-height: 220px; max-width: 100%;"></video>`;
+        } else if (file.type.startsWith('audio/')) {
+            mediaHtml = `<audio src="${url}" controls class="mt-2 w-100" style="max-width: 360px;"></audio>`;
+        }
+
+        container.innerHTML = `
+            <div class="p-2 rounded bg-secondary bg-opacity-10 border border-info small">
+                <div class="text-info fw-semibold"><i class="fa-solid fa-paperclip me-1"></i> ${file.name} (${sizeMb} MB)</div>
+                ${mediaHtml}
+            </div>
+        `;
+    }
+
+    function clearEvidenceAttachment() {
+        const input = document.getElementById('evidenceFileInput');
+        if (input) input.value = '';
+        renderEvidencePreview(null);
+        const statusEl = document.getElementById('recorderStatus');
+        if (statusEl) statusEl.textContent = 'Evidence attachment cleared.';
+    }
+
+    async function startCameraPreview() {
+        const statusEl = document.getElementById('recorderStatus');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            statusEl.textContent = 'Camera access is not supported in this browser.';
+            return;
+        }
+
+        try {
+            stopCameraStream();
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            const videoEl = document.getElementById('cameraLiveVideo');
+            videoEl.srcObject = cameraStream;
+            document.getElementById('cameraLiveContainer').classList.remove('d-none');
+            document.getElementById('snapPhotoBtn').classList.remove('d-none');
+            document.getElementById('recordVideoBtn').classList.remove('d-none');
+            document.getElementById('stopCameraBtn').classList.remove('d-none');
+            statusEl.textContent = 'Camera active — snap a photo or record video.';
+        } catch (err) {
+            statusEl.textContent = `Camera permission error: ${err.message || 'Unable to access camera'}`;
+        }
+    }
+
+    function snapPhotoFromCamera() {
+        const videoEl = document.getElementById('cameraLiveVideo');
+        if (!cameraStream || !videoEl || !videoEl.videoWidth) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = videoEl.videoWidth;
+        canvas.height = videoEl.videoHeight;
+        canvas.getContext('2d').drawImage(videoEl, 0, 0);
+
+        canvas.toBlob(blob => {
+            if (!blob) return;
+            const file = new File([blob], `evidence-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+            attachGeneratedFile(file);
+            document.getElementById('recorderStatus').textContent = 'Photo snapped and attached to complaint.';
+        }, 'image/jpeg', 0.9);
+    }
+
+    function toggleVideoRecording() {
+        const btn = document.getElementById('recordVideoBtn');
+        const statusEl = document.getElementById('recorderStatus');
+
+        if (!videoRecorder || videoRecorder.state === 'inactive') {
+            if (!cameraStream) return;
+            videoChunks = [];
+            videoRecorder = new MediaRecorder(cameraStream);
+            videoRecorder.ondataavailable = e => {
+                if (e.data && e.data.size > 0) videoChunks.push(e.data);
+            };
+            videoRecorder.onstop = () => {
+                const blob = new Blob(videoChunks, { type: videoRecorder.mimeType || 'video/webm' });
+                const file = new File([blob], `evidence-video-${Date.now()}.webm`, { type: blob.type });
+                attachGeneratedFile(file);
+                btn.innerHTML = '<i class="fa-solid fa-record-vinyl me-1"></i> Record Video';
+                statusEl.textContent = 'Video recording saved and attached to complaint.';
+            };
+            videoRecorder.start();
+            btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Stop Video';
+            statusEl.textContent = 'Recording video... click Stop Video when finished.';
+        } else {
+            videoRecorder.stop();
+        }
+    }
+
+    function stopCameraStream() {
+        if (videoRecorder && videoRecorder.state !== 'inactive') {
+            videoRecorder.stop();
+        }
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+            cameraStream = null;
+        }
+        document.getElementById('cameraLiveContainer')?.classList.add('d-none');
+        document.getElementById('snapPhotoBtn')?.classList.add('d-none');
+        document.getElementById('recordVideoBtn')?.classList.add('d-none');
+        document.getElementById('stopCameraBtn')?.classList.add('d-none');
+    }
+
+    async function toggleAudioRecording() {
+        const btn = document.getElementById('recordAudioBtn');
+        const statusEl = document.getElementById('recorderStatus');
+
+        if (!audioRecorder || audioRecorder.state === 'inactive') {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusEl.textContent = 'Microphone access is not supported in this browser.';
+                return;
+            }
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                audioRecorder = new MediaRecorder(audioStream);
+                audioRecorder.ondataavailable = e => {
+                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                };
+                audioRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: audioRecorder.mimeType || 'audio/webm' });
+                    const file = new File([blob], `evidence-audio-${Date.now()}.webm`, { type: blob.type });
+                    attachGeneratedFile(file);
+                    if (audioStream) {
+                        audioStream.getTracks().forEach(t => t.stop());
+                        audioStream = null;
+                    }
+                    btn.innerHTML = '<i class="fa-solid fa-microphone me-1"></i> Record Audio Note';
+                    statusEl.textContent = 'Audio recording saved and attached to complaint.';
+                };
+                audioRecorder.start();
+                btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Stop Audio';
+                statusEl.textContent = 'Recording audio note... click Stop Audio when finished.';
+            } catch (err) {
+                statusEl.textContent = `Microphone permission error: ${err.message || 'Unable to record audio'}`;
+            }
+        } else {
+            audioRecorder.stop();
+        }
+    }
+
+    function prepareComplaintSubmission() {
+        stopCameraStream();
+        if (audioRecorder && audioRecorder.state !== 'inactive') {
+            audioRecorder.stop();
+        }
+        return true;
+    }
+
+    function resetComplaintAssistBoxes() {
+        stopCameraStream();
+        if (audioRecorder && audioRecorder.state !== 'inactive') {
+            audioRecorder.stop();
+        }
+        renderEvidencePreview(null);
+        const statusEl = document.getElementById('recorderStatus');
+        if (statusEl) statusEl.textContent = '';
+        const draftBox = document.getElementById('aiDraftBox');
+        if (draftBox) draftBox.classList.add('d-none');
+        const analysisBox = document.getElementById('aiAnalysisBox');
+        if (analysisBox) analysisBox.classList.add('d-none');
+        const counter = document.getElementById('descCharCount');
+        if (counter) counter.textContent = '0 characters';
+    }
+
+    function draftComplaintWithAI() {
+        const category = document.getElementById('incidentType')?.value || 'GENERAL INCIDENT';
+        const location = document.getElementById('complaintLocation')?.value.trim() || 'Specified Location';
+        const rawText = document.getElementById('complaintDesc')?.value.trim() || '';
+        const draftBox = document.getElementById('aiDraftBox');
+        const draftArea = document.getElementById('aiDraftPreviewText');
+        const checklistEl = document.getElementById('aiDraftChecklist');
+
+        if (!rawText) {
+            draftBox.classList.remove('d-none');
+            draftArea.value = `To,\nThe Station House Officer,\nABHAYAM Response Desk (${location})\n\nSubject: Formal Complaint regarding ${category}\n\nRespected Sir/Madam,\nPlease enter incident details in the description box first so AI can format your statement cleanly.`;
+            checklistEl.textContent = 'Tip: Include date/time, exact location, and key facts before generating draft.';
+            return;
+        }
+
+        draftBox.classList.remove('d-none');
+        draftArea.value =
+`To,
+The Station House Officer / Responding Authority
+Incident Category: ${category}
+Location / Landmark: ${location}
+
+Statement of Incident:
+${rawText}
+
+Request:
+Kindly register this report, evaluate threat priority, and initiate necessary action.`;
+
+        checklistEl.textContent = 'Checklist: Verify date/time, witness/evidence details, and click "Use This Draft in Description".';
+    }
+
+    function applyAIDraftToForm() {
+        const draftArea = document.getElementById('aiDraftPreviewText');
+        const descInput = document.getElementById('complaintDesc');
+        if (draftArea && descInput && draftArea.value.trim()) {
+            descInput.value = draftArea.value.trim();
+            updateDescCounter();
+        }
+    }
+
+    function runAILegalAnalysis() {
+        const category = (document.getElementById('incidentType')?.value || '').toUpperCase();
+        const text = (document.getElementById('complaintDesc')?.value || '').toLowerCase();
+        const box = document.getElementById('aiAnalysisBox');
+        const titleEl = document.getElementById('aiTitle');
+        const descEl = document.getElementById('aiDescription');
+        const badgesEl = document.getElementById('aiBadges');
+
+        let badges = ['BNS General Inquiry'];
+        let guidance = 'Preserve any messages, call logs, receipts, or media files as supporting evidence.';
+
+        if (category === 'CYBER_CRIME' || text.includes('upi') || text.includes('fraud') || text.includes('phishing')) {
+            badges = ['IT Act Sec. 66C / 66D', 'BNS Cheating / Fraud'];
+            guidance = 'Save transaction IDs, UTR numbers, screenshots, and caller/sender details immediately.';
+        } else if (category === 'THEFT' || text.includes('stolen') || text.includes('theft')) {
+            badges = ['BNS Theft / Dishonest Misappropriation'];
+            guidance = 'Note exact time window, item serial/IMEI details, and nearby CCTV landmarks.';
+        } else if (category === 'HARASSMENT' || category === 'PHYSICAL_ASSAULT' || text.includes('threat')) {
+            badges = ['BNS Criminal Intimidation / Harassment'];
+            guidance = 'Move to a safe or crowded area, keep emergency contacts/112 ready, and preserve records.';
+        }
+
+        titleEl.textContent = 'ABHAYAM AI Legal & Evidence Guidance';
+        descEl.textContent = guidance;
+        badgesEl.innerHTML = badges
+            .map(b => `<span class="badge bg-info bg-opacity-20 text-info border border-info me-1 mb-1">${b}</span>`)
+            .join('');
+        box.classList.remove('d-none');
+    }
+
+    function openReviewModal() {
+        const form = document.getElementById('officialComplaintForm');
+        const categorySelect = document.getElementById('incidentType');
+        const locationInput = document.getElementById('complaintLocation');
+        const descInput = document.getElementById('complaintDesc');
+        const anonCheck = document.getElementById('anonymousCheck');
+        const fileInput = document.getElementById('evidenceFileInput');
+
+        if (!categorySelect.value || !locationInput.value.trim() || !descInput.value.trim()) {
+            form.reportValidity();
+            return;
+        }
+
+        document.getElementById('revCategory').textContent = categorySelect.value;
+        document.getElementById('revLocation').textContent = locationInput.value.trim();
+        document.getElementById('revMode').textContent = anonCheck.checked ? 'Anonymous (Masked)' : 'Standard Identified';
+        document.getElementById('revEvidenceName').textContent =
+            fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : 'None';
+        document.getElementById('revDescriptionEditable').value = descInput.value.trim();
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('reviewComplaintModal'));
+        modal.show();
+    }
+
+    function confirmAndSubmitComplaint() {
+        const editableDesc = document.getElementById('revDescriptionEditable');
+        const mainDesc = document.getElementById('complaintDesc');
+        const form = document.getElementById('officialComplaintForm');
+
+        if (editableDesc && mainDesc && editableDesc.value.trim()) {
+            mainDesc.value = editableDesc.value.trim();
+            updateDescCounter();
+        }
+
+        prepareComplaintSubmission();
+        const modalInstance = bootstrap.Modal.getInstance(document.getElementById('reviewComplaintModal'));
+        if (modalInstance) modalInstance.hide();
+        form.submit();
+    }
+
+    function viewTimeline(incidentId) {
+        const row = document.querySelector(`tr[data-id="${incidentId}"]`);
+        if (!row) return;
+
+        const token = row.dataset.token || `#ABH-${incidentId}`;
+        const category = row.dataset.category || '-';
+        const location = row.dataset.location || '-';
+        const status = (row.dataset.status || 'PENDING').toUpperCase();
+        const threat = row.dataset.threat || 'LOW';
+        const summary = row.dataset.summary || 'Recorded in ABHAYAM.';
+        const date = row.dataset.date || 'N/A';
+
+        document.getElementById('tlTokenTitle').textContent = `Case Progress Timeline — ${token}`;
+        document.getElementById('tlCategory').textContent = category;
+        document.getElementById('tlLocation').textContent = location;
+        document.getElementById('tlDate').textContent = date;
+        document.getElementById('tlThreat').textContent = threat;
+        document.getElementById('tlSummary').textContent = summary;
+
+        const stepInv = document.getElementById('stepInvestigation');
+        const stepRes = document.getElementById('stepResolved');
+        stepInv.classList.remove('done', 'active-step');
+        stepRes.classList.remove('done', 'active-step');
+
+        if (status === 'UNDER_INVESTIGATION') {
+            stepInv.classList.add('active-step');
+            document.getElementById('tlInvestigationNote').textContent = 'Assigned officer is actively investigating this incident.';
+            document.getElementById('tlResolvedNote').textContent = 'Awaiting investigation completion.';
+        } else if (status === 'RESOLVED') {
+            stepInv.classList.add('done');
+            stepRes.classList.add('done');
+            document.getElementById('tlInvestigationNote').textContent = 'Investigation and response actions completed.';
+            document.getElementById('tlResolvedNote').textContent = 'Case marked as RESOLVED by responding authority.';
+        } else {
+            document.getElementById('tlInvestigationNote').textContent = 'Queued for police/authority review.';
+            document.getElementById('tlResolvedNote').textContent = 'Pending resolution.';
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('timelineModal'));
+        modal.show();
+    }
+
+    function filterPublicCases(mode, btnEl) {
+        document.querySelectorAll('#publicCasesTab .btn-group .btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+
+        document.querySelectorAll('.public-case-row').forEach(row => {
+            const status = (row.dataset.status || 'PENDING').toUpperCase();
+            const threat = (row.dataset.threat || 'LOW').toUpperCase();
+            const isSos = row.dataset.sos === 'true';
+
+            let show = true;
+            if (mode === 'VIRAL') {
+                show = isSos || threat === 'HIGH' || threat === 'CRITICAL';
+            } else if (mode === 'COURT') {
+                show = status === 'UNDER_INVESTIGATION' || status === 'PENDING';
+            } else if (mode === 'SOLVED') {
+                show = status === 'RESOLVED';
+            }
+
+            row.style.display = show ? '' : 'none';
+        });
+    }
+
+    function handleCitizenDisplayModeChange(mode) {
+        localStorage.setItem('abhayam_public_cases_view', mode);
+        if (mode === 'COMMON_PAGE') {
+            window.location.href = '/public/cases';
+        }
+    }
+
+    function calculateAIRisk() {
+        const gpsText = document.getElementById('gpsCoordsText');
+        const titleEl = document.getElementById('mapStatusTitle');
+        const descEl = document.getElementById('mapStatusDesc');
+        const policeLink = document.getElementById('nearestPoliceLink');
+
+        if (!navigator.geolocation) {
+            gpsText.textContent = 'GPS Status: Geolocation not supported in this browser.';
+            return;
+        }
+
+        gpsText.textContent = 'GPS Status: Scanning coordinates...';
+
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                const lat = pos.coords.latitude.toFixed(5);
+                const lon = pos.coords.longitude.toFixed(5);
+                gpsText.textContent = `GPS Coordinates: ${lat}, ${lon} (Accuracy ~${Math.round(pos.coords.accuracy)}m)`;
+                titleEl.textContent = 'Live Geofence Scan Complete — Stay Alert';
+                descEl.textContent = 'Nearest police stations and 112 emergency dispatch options are ready below.';
+                policeLink.href = `https://www.google.com/maps/search/police+station/@${lat},${lon},15z`;
+            },
+            err => {
+                gpsText.textContent = `GPS Status: ${err.message || 'Location permission denied'}`;
+                titleEl.textContent = 'Location Access Needed for Exact Geofence';
+                descEl.textContent = 'You can still open nearby police station search or call 112 immediately.';
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const modeSel = document.getElementById('citizenDisplayModeSelect');
+        const savedMode = localStorage.getItem('abhayam_public_cases_view') || 'BOTH';
+        if (modeSel) modeSel.value = savedMode;
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'publicCases') {
+            const navLink = Array.from(document.querySelectorAll('.nav-link'))
+                .find(el => (el.textContent || '').includes('Public'));
+            switchTab('publicCasesTab', navLink || null);
+        }
+    });
+
+    (function initCitizenDashboardChartsAndRatio() {
+        const parseIntSafe = (id) => {
+            const el = document.getElementById(id);
+            const val = el ? parseInt(el.textContent.trim(), 10) : 0;
+            return Number.isNaN(val) ? 0 : val;
+        };
+
+        const activeVal = parseIntSafe('activeCountVal');
+        const resolvedVal = parseIntSafe('resolvedCountVal');
+        const investigationVal = parseIntSafe('investigationCountVal');
+        const totalCases = Math.max(activeVal + resolvedVal + investigationVal, 0);
+        const ratioPercent = totalCases > 0 ? Math.round((resolvedVal / totalCases) * 100) : 0;
+
+        const ratioTextEl = document.getElementById('resolutionRatioText');
+        if (ratioTextEl) {
+            ratioTextEl.innerHTML = `${ratioPercent}% <small class="fs-6 text-secondary" id="resolutionRatioSub">(${resolvedVal} / ${totalCases})</small>`;
+        }
+
+        const clearanceBadgeEl = document.getElementById('clearanceBadge');
+        if (clearanceBadgeEl) {
+            clearanceBadgeEl.textContent = `Clearance Rate: ${ratioPercent}%`;
+        }
+
+        const resolvedPct = totalCases > 0 ? (resolvedVal / totalCases) * 100 : 0;
+        const investigationPct = totalCases > 0 ? (investigationVal / totalCases) * 100 : 0;
+        const pendingPct = totalCases > 0 ? Math.max(0, 100 - resolvedPct - investigationPct) : 0;
+
+        const resolvedBar = document.getElementById('resolvedProgressBar');
+        const investigationBar = document.getElementById('investigationProgressBar');
+        const pendingBar = document.getElementById('pendingProgressBar');
+
+        if (resolvedBar) resolvedBar.style.width = `${resolvedPct}%`;
+        if (investigationBar) investigationBar.style.width = `${investigationPct}%`;
+        if (pendingBar) pendingBar.style.width = `${pendingPct}%`;
+
+        if (typeof Chart === 'undefined') return;
+
+        const trendCanvas = document.getElementById('crimeTrendChart');
+        if (trendCanvas) {
+            new Chart(trendCanvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: ['2021', '2022', '2023', '2024', '2025', '2026'],
+                    datasets: [
+                        {
+                            label: 'Reported Incidents',
+                            data: [420, 465, 510, 480, 440, 395],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#ef4444'
+                        },
+                        {
+                            label: 'Resolved / Action Taken',
+                            data: [290, 340, 395, 390, 375, 350],
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#22c55e'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#cbd5e1', font: { size: 12 } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const pieCanvas = document.getElementById('resolutionRatioChart');
+        if (pieCanvas) {
+            const chartData = (resolvedVal + investigationVal + activeVal) > 0
+                ? [resolvedVal, investigationVal, activeVal]
+                : [1, 0, 0];
+
+            new Chart(pieCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Resolved', 'Under Investigation', 'Active / Pending'],
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: ['#22c55e', '#06b6d4', '#f59e0b'],
+                        borderColor: '#1e293b',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>

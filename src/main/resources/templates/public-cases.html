@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHAYAM | Viral Public &amp; Court Accountability Feed</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+        .card-pub {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+        }
+        .table-pub th {
+            background-color: #0f172a;
+            color: #94a3b8;
+            border-color: #334155;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .table-pub td {
+            border-color: #334155;
+            color: #e2e8f0;
+            vertical-align: middle;
+        }
+        .table-pub tbody tr:hover {
+            background-color: rgba(51, 65, 85, 0.35);
+        }
+    </style>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom border-secondary">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-scale-balanced fa-lg text-warning"></i>
+                <h2 class="h3 fw-bold m-0">Viral Public &amp; Court Accountability Feed</h2>
+            </div>
+            <p class="text-secondary small mb-0 mt-1">
+                Showing viral / high-visibility public cases only, with masked citizen identities.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/citizen/dashboard(tab='publicCases')}" class="btn btn-outline-info btn-sm fw-semibold">
+                <i class="fa-solid fa-user-shield me-1"></i> Citizen Tracker Tab
+            </a>
+            <a th:href="@{/}" class="btn btn-outline-light btn-sm fw-semibold">
+                <i class="fa-solid fa-house me-1"></i> Home
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-secondary bg-dark border-secondary text-light small mb-3">
+        <i class="fa-solid fa-user-shield text-info me-1"></i>
+        <strong>Privacy &amp; Dignity Guardrail:</strong> Sensitive personal details and victim identities are masked (<code>ANON-CASE-&lt;id&gt;</code>). Only case token, category, area/zone, police action, court stage, solved status, and public update are shown.
+    </div>
+
+    <div class="card-pub p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold m-0"><i class="fa-solid fa-fire text-danger me-2"></i> Viral &amp; High-Alert Cases</h5>
+            <div class="btn-group btn-group-sm flex-wrap" role="group">
+                <button type="button" class="btn btn-outline-info active" onclick="filterPublicCases('ALL', this)">All Viral</button>
+                <button type="button" class="btn btn-outline-danger" onclick="filterPublicCases('VIRAL', this)">SOS / High-Alert</button>
+                <button type="button" class="btn btn-outline-warning" onclick="filterPublicCases('COURT', this)">In Court / Investigating</button>
+                <button type="button" class="btn btn-outline-success" onclick="filterPublicCases('SOLVED', this)">Solved</button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-pub align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Case Token</th>
+                        <th>Masked Identity</th>
+                        <th>Category &amp; Visibility</th>
+                        <th>Area / Zone</th>
+                        <th>Police Action</th>
+                        <th>Court Status</th>
+                        <th>Solved Status</th>
+                        <th>Latest Public Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(incidents)}">
+                        <td colspan="8" class="text-center text-secondary py-4">No viral public or court case records available right now.</td>
+                    </tr>
+                    <tr th:each="inc : ${incidents}"
+                        th:if="${inc.sosAlert or inc.aiThreatLevel == 'HIGH' or inc.aiThreatLevel == 'CRITICAL'}"
+                        class="public-case-row"
+                        th:attr="data-status=${inc.status != null ? inc.status.toString() : 'PENDING'},
+                                 data-threat=${inc.aiThreatLevel != null ? inc.aiThreatLevel : 'LOW'},
+                                 data-sos=${inc.sosAlert}">
+
+                        <td class="fw-bold text-info text-nowrap" th:text="'#ABH-' + ${inc.id}">#ABH-101</td>
+
+                        <td class="text-nowrap">
+                            <span class="badge bg-dark border border-secondary text-light">
+                                <i class="fa-solid fa-user-secret text-warning me-1"></i>
+                                <span th:text="'ANON-CASE-' + ${inc.id}">ANON-CASE-101</span>
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="fw-semibold" th:text="${inc.category}">CATEGORY</div>
+                            <span class="badge bg-danger mt-1">VIRAL / HIGH-ALERT</span>
+                        </td>
+
+                        <td>
+                            <span th:if="${inc.location != null and !#strings.isEmpty(#strings.trim(inc.location)) and !#strings.startsWith(inc.location, 'Location unavailable')}"
+                                  th:text="${inc.location}">Area / Zone</span>
+                            <span th:if="${inc.location == null or #strings.isEmpty(#strings.trim(inc.location)) or #strings.startsWith(inc.location, 'Location unavailable')}"
+                                  class="text-secondary">Zone Not Disclosed / GPS Pending</span>
+                        </td>
+
+                        <td>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}" class="badge bg-success">
+                                <i class="fa-solid fa-check me-1"></i> Action Completed
+                            </span>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}" class="badge bg-info text-dark">
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> Investigating
+                            </span>
+                            <span th:if="${inc.status == null or (inc.status.toString() != 'RESOLVED' and inc.status.toString() != 'UNDER_INVESTIGATION')}" class="badge bg-warning text-dark">
+                                <i class="fa-solid fa-file-shield me-1"></i> Police Review Pending
+                            </span>
+                        </td>
+
+                        <td>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}" class="text-success fw-semibold small">
+                                <i class="fa-solid fa-gavel me-1"></i> Disposed / Final Order
+                            </span>
+                            <span th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}" class="text-info fw-semibold small">
+                                <i class="fa-solid fa-landmark me-1"></i> Investigation / Pre-Trial
+                            </span>
+                            <span th:if="${inc.status == null or (inc.status.toString() != 'RESOLVED' and inc.status.toString() != 'UNDER_INVESTIGATION')}" class="text-secondary small">
+                                Awaiting Court / Police Stage
+                            </span>
+                        </td>
+
+                        <td class="text-nowrap">
+                            <span th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}" class="badge bg-success px-2 py-1">SOLVED</span>
+                            <span th:if="${inc.status == null or inc.status.toString() != 'RESOLVED'}" class="badge bg-dark border border-warning text-warning px-2 py-1">NOT SOLVED YET</span>
+                        </td>
+
+                        <td class="small text-light" style="max-width: 280px;">
+                            <div th:if="${inc.status != null and inc.status.toString() == 'RESOLVED'}" class="text-success fw-semibold">
+                                Case closed / resolved publicly.
+                            </div>
+                            <div th:if="${inc.status != null and inc.status.toString() == 'UNDER_INVESTIGATION'}" class="text-info fw-semibold">
+                                Active police &amp; court inquiry in progress.
+                            </div>
+                            <div th:if="${inc.status == null or (inc.status.toString() != 'RESOLVED' and inc.status.toString() != 'UNDER_INVESTIGATION')}" class="text-warning fw-semibold">
+                                High-priority alert logged; awaiting response team update.
+                            </div>
+                            <div class="text-secondary mt-1"
+                                 th:if="${inc.aiAnalysisSummary != null and !#strings.isEmpty(#strings.trim(inc.aiAnalysisSummary)) and !#strings.startsWith(inc.aiAnalysisSummary, 'Pending')}"
+                                 th:text="${inc.aiAnalysisSummary}"></div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function filterPublicCases(mode, btnEl) {
+        document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+
+        document.querySelectorAll('.public-case-row').forEach(row => {
+            const status = (row.dataset.status || 'PENDING').toUpperCase();
+            const threat = (row.dataset.threat || 'LOW').toUpperCase();
+            const isSos = row.dataset.sos === 'true';
+
+            let show = true;
+            if (mode === 'VIRAL') {
+                show = isSos || threat === 'HIGH' || threat === 'CRITICAL';
+            } else if (mode === 'COURT') {
+                show = status === 'UNDER_INVESTIGATION' || status === 'PENDING';
+            } else if (mode === 'SOLVED') {
+                show = status === 'RESOLVED';
+            }
+
+            row.style.display = show ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>
